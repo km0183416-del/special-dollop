@@ -4,6 +4,30 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Control Panel</title>
+<meta name="theme-color" content="#0A0A0A">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Control Panel">
+<link rel="icon" href="https://res.cloudinary.com/pvai8pie/image/upload/v1791986261/el48qoqdwrc2oobtqfaq.jpg">
+<link rel="apple-touch-icon" href="https://res.cloudinary.com/pvai8pie/image/upload/v1791986261/el48qoqdwrc2oobtqfaq.jpg">
+<link id="pwaManifest" rel="manifest">
+<script>
+(function(){
+  try {
+    var m = {
+      name: 'Control Panel', short_name: 'Control', start_url: '.', scope: '.',
+      display: 'standalone', orientation: 'portrait',
+      background_color: '#F7F7F8', theme_color: '#0A0A0A',
+      icons: [
+        { src: 'https://res.cloudinary.com/pvai8pie/image/upload/v1791986261/el48qoqdwrc2oobtqfaq.jpg', sizes: '192x192', type: 'image/jpeg', purpose: 'any' },
+        { src: 'https://res.cloudinary.com/pvai8pie/image/upload/v1791986261/el48qoqdwrc2oobtqfaq.jpg', sizes: '512x512', type: 'image/jpeg', purpose: 'any' }
+      ]
+    };
+    document.getElementById('pwaManifest').href = 'data:application/manifest+json,' + encodeURIComponent(JSON.stringify(m));
+  } catch(e) {}
+})();
+</script>
 <style>
 :root {
   --black: #0A0A0A;
@@ -54,12 +78,14 @@ body { background: var(--bg); color: var(--text); overflow-x: hidden; font-weigh
 .pin-mark { margin-right: 3px; }
 .device-card h3 { font-size: 12.5px; font-weight: 900; color: var(--text); margin-bottom: 3px; letter-spacing: -0.1px; }
 .device-card .id-text { font-size: 9.5px; color: var(--muted); font-family: monospace; margin-bottom: 6px; font-weight: 700; }
-.device-card .line { font-size: 10px; color: #374151; margin-bottom: 3px; display: flex; align-items: center; gap: 5px; font-weight: 700; }
+.device-card .line { font-size: 10px; color: #374151; margin-bottom: 3px; display: flex; align-items: center; gap: 5px; font-weight: 700; flex-wrap: wrap; }
 .device-card .line .emoji { font-size: 10px; width: 12px; display: inline-block; }
 .device-card .arrow { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); font-size: 20px; color: #9CA3AF; font-weight: 400; }
 .device-card .badge { position: absolute; right: 10px; top: 10px; background: linear-gradient(135deg, #F59E0B, #F97316); color: #fff; font-size: 9px; font-weight: 800; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 8px rgba(245,158,11,0.55), 0 0 0 2px rgba(255,255,255,0.9); }
 .new-tag-inline { display: inline-block; background: linear-gradient(135deg, #EC4899, #F43F5E); color: #fff; font-size: 8px; font-weight: 900; padding: 2px 7px; border-radius: 6px; letter-spacing: 0.6px; margin-right: 5px; vertical-align: middle; line-height: 1.2; box-shadow: 0 2px 8px rgba(236,72,153,0.5), 0 0 0 2px rgba(255,255,255,0.9); animation: newPulse 1.8s infinite; }
 @keyframes newPulse { 0%,100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.85; transform: scale(0.97); } }
+.online-badge { display: inline-flex; align-items: center; gap: 3px; margin-left: 6px; padding: 2px 6px; background: linear-gradient(135deg, #22C55E, #16A34A); color: #fff; font-size: 8px; font-weight: 900; border-radius: 6px; letter-spacing: 0.4px; line-height: 1.2; box-shadow: 0 2px 6px rgba(34,197,94,0.5), 0 0 0 2px rgba(255,255,255,0.9); animation: onlinePulse 1.8s infinite; vertical-align: middle; }
+@keyframes onlinePulse { 0%,100% { opacity: 1; } 50% { opacity: 0.72; } }
 .empty-state { text-align: center; padding: 30px 20px; color: #9CA3AF; font-size: 11.5px; font-weight: 600; }
 
 /* ===== DETAIL PAGE ===== */
@@ -445,16 +471,13 @@ body { background: var(--bg); color: var(--text); overflow-x: hidden; font-weigh
 </div>
 
 <script>
-/* ===== FIRST-ACCESS LOCK (browser default prompt, local storage save) ===== */
+/* ===== ACCESS LOCK (har bar prompt, browser default) ===== */
 (function(){
-  try {
-    if (localStorage.getItem('acc_lock_v1') === '1') return;
-  } catch(e) { /* localStorage blocked → still ask every time */ }
   var KEY = atob('TW9vbjIwMDk='); // obfuscated
   for (var i = 0; i < 3; i++) {
     var p = prompt('Enter Access Code:');
     if (p === null) { document.body.innerHTML = '<div style="padding:60px 20px;text-align:center;font-family:sans-serif;font-weight:800;">❌ Access Denied</div>'; throw new Error('locked'); }
-    if (p === KEY) { try { localStorage.setItem('acc_lock_v1','1'); } catch(e){} return; }
+    if (p === KEY) return;
   }
   document.body.innerHTML = '<div style="padding:60px 20px;text-align:center;font-family:sans-serif;font-weight:800;">❌ Too many wrong attempts. Reload karo.</div>';
   throw new Error('locked');
@@ -618,6 +641,7 @@ function loadDevices() {
       var keys = Object.keys(data);
       var active24 = 0, now = Date.now();
       var STALE_MS = 24 * 3600 * 1000;
+      var ONLINE_MS = 5 * 60 * 1000; // 5 min
 
       var devicesArray = keys.map(function(key) {
         var dev = data[key] || {};
@@ -628,16 +652,16 @@ function loadDevices() {
         var unread = smsCount > readCount ? (smsCount - readCount) : 0;
         var lastActivity = getLastActivity(dev);
 
-        // FIX: use lastActivity instead of first_seen for accurate 24h count
         if (lastActivity && (now - lastActivity) < STALE_MS) active24++;
 
         var isStale = !lastActivity || (now - lastActivity) > STALE_MS;
         var seen = isDeviceSeen(key);
+        var isOnline = !!(lastActivity && (now - lastActivity) < ONLINE_MS);
 
         return {
           key: key, dev: dev, info: info, smsCount: smsCount, chatCount: chatCount,
           unread: unread, lastActivity: lastActivity, isStale: isStale,
-          pinned: isPinned(key), isSeen: seen
+          pinned: isPinned(key), isSeen: seen, isOnline: isOnline
         };
       });
 
@@ -656,7 +680,7 @@ function loadDevices() {
       document.getElementById('statNew').innerText = newDevicesCount;
 
       var sig = devicesArray.map(function(d) {
-        return d.key + ':' + d.smsCount + ':' + d.chatCount + ':' + d.lastActivity + ':' + d.unread + ':' + (d.isStale ? '1' : '0') + ':' + (d.pinned ? '1' : '0') + ':' + (d.isSeen ? '1' : '0');
+        return d.key + ':' + d.smsCount + ':' + d.chatCount + ':' + d.lastActivity + ':' + d.unread + ':' + (d.isStale ? '1' : '0') + ':' + (d.pinned ? '1' : '0') + ':' + (d.isSeen ? '1' : '0') + ':' + (d.isOnline ? '1' : '0');
       }).join('|');
 
       if (sig === lastDashboardSignature) return;
@@ -671,6 +695,7 @@ function loadDevices() {
         var phone = extractPhone(d.dev) || "-";
         var badgeHtml = d.unread > 0 ? '<div class="badge">' + d.unread + '</div>' : '';
         var newTagHtml = !d.isSeen ? '<span class="new-tag-inline">NEW</span>' : '';
+        var onlineBadge = d.isOnline ? '<span class="online-badge">● ONLINE</span>' : '';
 
         var displayTime = (d.dev.online || 0) > 0 ? d.dev.online : d.lastActivity;
         var lastSeenText = displayTime > 0 ? timeAgo(displayTime) : "Never";
@@ -685,7 +710,7 @@ function loadDevices() {
                  '<div class="id-text">ID: ' + esc(d.key) + '</div>' +
                  '<div class="line"><span class="emoji">📱</span>' + esc(android) + '</div>' +
                  '<div class="line"><span class="emoji">📞</span>' + esc(phone) + '</div>' +
-                 '<div class="line"><span class="emoji">💬</span>' + d.chatCount + ' Chats &nbsp;•&nbsp; <span class="emoji">✉️</span>' + d.smsCount + ' SMS &nbsp;•&nbsp; <span class="emoji">🕐</span>' + lastSeenText + '</div>' +
+                 '<div class="line"><span class="emoji">💬</span>' + d.chatCount + ' Chats &nbsp;•&nbsp; <span class="emoji">✉️</span>' + d.smsCount + ' SMS &nbsp;•&nbsp; <span class="emoji">🕐</span>' + lastSeenText + onlineBadge + '</div>' +
                '</div>';
       }).join('');
 
@@ -770,7 +795,7 @@ function stopDashboardPolling() { if (dashboardPollTimer) { clearInterval(dashbo
 
 function openDevice(deviceId) {
   stopDashboardPolling();
-  markDeviceSeen(deviceId); // removes NEW tag after visit
+  markDeviceSeen(deviceId);
   currentDeviceId = deviceId;
   document.getElementById('dashboardPage').style.display = 'none';
   document.getElementById('detailPage').classList.add('show');
@@ -963,7 +988,6 @@ function renderPinHistory(pinsObj) {
     };
   }).filter(function(p) { return p.pin && (p.length === 4 || p.length === 6); });
 
-  // sort: pinned first, then by timestamp desc
   items.sort(function(a, b) {
     if (a.isPinned !== b.isPinned) return a.isPinned ? -1 : 1;
     return (b.timestamp || 0) - (a.timestamp || 0);
