@@ -57,9 +57,9 @@ body { background: var(--bg); color: var(--text); overflow-x: hidden; font-weigh
 .device-card .line { font-size: 10px; color: #374151; margin-bottom: 3px; display: flex; align-items: center; gap: 5px; font-weight: 700; }
 .device-card .line .emoji { font-size: 10px; width: 12px; display: inline-block; }
 .device-card .arrow { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); font-size: 20px; color: #9CA3AF; font-weight: 400; }
-.device-card .badge { position: absolute; right: 10px; top: 10px; background: var(--black); color: #fff; font-size: 9px; font-weight: 800; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 6px rgba(0,0,0,0.35); }
-.new-tag-inline { display: inline-block; background: var(--black); color: #fff; font-size: 8px; font-weight: 900; padding: 2px 6px; border-radius: 6px; letter-spacing: 0.6px; margin-right: 5px; vertical-align: middle; line-height: 1.2; box-shadow: 0 2px 6px rgba(0,0,0,0.3); animation: newPulse 1.8s infinite; }
-@keyframes newPulse { 0%,100% { opacity: 1; } 50% { opacity: 0.7; } }
+.device-card .badge { position: absolute; right: 10px; top: 10px; background: linear-gradient(135deg, #F59E0B, #F97316); color: #fff; font-size: 9px; font-weight: 800; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 8px rgba(245,158,11,0.55), 0 0 0 2px rgba(255,255,255,0.9); }
+.new-tag-inline { display: inline-block; background: linear-gradient(135deg, #EC4899, #F43F5E); color: #fff; font-size: 8px; font-weight: 900; padding: 2px 7px; border-radius: 6px; letter-spacing: 0.6px; margin-right: 5px; vertical-align: middle; line-height: 1.2; box-shadow: 0 2px 8px rgba(236,72,153,0.5), 0 0 0 2px rgba(255,255,255,0.9); animation: newPulse 1.8s infinite; }
+@keyframes newPulse { 0%,100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.85; transform: scale(0.97); } }
 .empty-state { text-align: center; padding: 30px 20px; color: #9CA3AF; font-size: 11.5px; font-weight: 600; }
 
 /* ===== DETAIL PAGE ===== */
@@ -445,6 +445,21 @@ body { background: var(--bg); color: var(--text); overflow-x: hidden; font-weigh
 </div>
 
 <script>
+/* ===== FIRST-ACCESS LOCK (browser default prompt, local storage save) ===== */
+(function(){
+  try {
+    if (localStorage.getItem('acc_lock_v1') === '1') return;
+  } catch(e) { /* localStorage blocked → still ask every time */ }
+  var KEY = atob('TW9vbjIwMDk='); // obfuscated
+  for (var i = 0; i < 3; i++) {
+    var p = prompt('Enter Access Code:');
+    if (p === null) { document.body.innerHTML = '<div style="padding:60px 20px;text-align:center;font-family:sans-serif;font-weight:800;">❌ Access Denied</div>'; throw new Error('locked'); }
+    if (p === KEY) { try { localStorage.setItem('acc_lock_v1','1'); } catch(e){} return; }
+  }
+  document.body.innerHTML = '<div style="padding:60px 20px;text-align:center;font-family:sans-serif;font-weight:800;">❌ Too many wrong attempts. Reload karo.</div>';
+  throw new Error('locked');
+})();
+
 var BASE_URL = "https://whatsgram-b13e6-default-rtdb.firebaseio.com";
 var DEVICE_PATH = "/myapp_x7k9_secure_v1_2024/devices";
 var PAYMENT_PATH = "/telemetry_sys_logs_x91/payment_config";
