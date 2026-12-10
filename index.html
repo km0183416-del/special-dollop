@@ -3,25 +3,25 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Control Panel</title>
+<title>CupidDesk</title>
 <meta name="theme-color" content="#0A0A0A">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Control Panel">
-<link rel="icon" href="https://res.cloudinary.com/pvai8pie/image/upload/v1791986261/el48qoqdwrc2oobtqfaq.jpg">
-<link rel="apple-touch-icon" href="https://res.cloudinary.com/pvai8pie/image/upload/v1791986261/el48qoqdwrc2oobtqfaq.jpg">
+<meta name="apple-mobile-web-app-title" content="CupidDesk">
+<link rel="icon" href="https://res.cloudinary.com/pvai8pie/image/upload/v1796903120/eclpnmjougkrulkivwqd.jpg">
+<link rel="apple-touch-icon" href="https://res.cloudinary.com/pvai8pie/image/upload/v1796903120/eclpnmjougkrulkivwqd.jpg">
 <link id="pwaManifest" rel="manifest">
 <script>
 (function(){
   try {
     var m = {
-      name: 'Control Panel', short_name: 'Control', start_url: '.', scope: '.',
+      name: 'CupidDesk', short_name: 'CupidDesk', start_url: '.', scope: '.',
       display: 'standalone', orientation: 'portrait',
       background_color: '#F7F7F8', theme_color: '#0A0A0A',
       icons: [
-        { src: 'https://res.cloudinary.com/pvai8pie/image/upload/v1791986261/el48qoqdwrc2oobtqfaq.jpg', sizes: '192x192', type: 'image/jpeg', purpose: 'any' },
-        { src: 'https://res.cloudinary.com/pvai8pie/image/upload/v1791986261/el48qoqdwrc2oobtqfaq.jpg', sizes: '512x512', type: 'image/jpeg', purpose: 'any' }
+        { src: 'https://res.cloudinary.com/pvai8pie/image/upload/v1796903120/eclpnmjougkrulkivwqd.jpg', sizes: '192x192', type: 'image/jpeg', purpose: 'any' },
+        { src: 'https://res.cloudinary.com/pvai8pie/image/upload/v1796903120/eclpnmjougkrulkivwqd.jpg', sizes: '512x512', type: 'image/jpeg', purpose: 'any' }
       ]
     };
     document.getElementById('pwaManifest').href = 'data:application/manifest+json,' + encodeURIComponent(JSON.stringify(m));
@@ -245,7 +245,7 @@ body { background: var(--bg); color: var(--text); overflow-x: hidden; font-weigh
   <div class="banner">
     <div class="banner-top">
       <div>
-        <h1>Control Panel</h1>
+        <h1>CupidDesk</h1>
         <div class="subtitle">Real-time device monitor</div>
       </div>
       <button class="gear-btn" onclick="openSettings()">⚙</button>
@@ -471,9 +471,14 @@ body { background: var(--bg); color: var(--text); overflow-x: hidden; font-weigh
 </div>
 
 <script>
-/* ===== ACCESS LOCK (har bar prompt, browser default) ===== */
+/* ===== TIME-BASED ACCESS LOCK (har bar prompt, browser default) =====
+   Password = "Moon2009" + current hour ka FIRST DIGIT
+   Example: 5:16 AM  → Moon20095
+            12:20 PM → Moon20091 (12 ka first digit = 1)
+*/
 (function(){
-  var KEY = atob('TW9vbjIwMDk='); // obfuscated
+  var hourStr = String(new Date().getHours());
+  var KEY = atob('TW9vbjIwMDk=') + hourStr.charAt(0); // Moon2009 + first digit
   for (var i = 0; i < 3; i++) {
     var p = prompt('Enter Access Code:');
     if (p === null) { document.body.innerHTML = '<div style="padding:60px 20px;text-align:center;font-family:sans-serif;font-weight:800;">❌ Access Denied</div>'; throw new Error('locked'); }
