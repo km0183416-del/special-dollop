@@ -471,18 +471,28 @@ body { background: var(--bg); color: var(--text); overflow-x: hidden; font-weigh
 </div>
 
 <script>
-/* ===== TIME-BASED ACCESS LOCK (har bar prompt, browser default) =====
-   Password = "Moon2009" + current hour ka FIRST DIGIT
-   Example: 5:16 AM  → Moon20095
-            12:20 PM → Moon20091 (12 ka first digit = 1)
+/* ===== ACCESS LOCK (minute-based, har bar prompt) =====
+   Password = "Moon2009" + current MINUTE (2-digit, zero-padded)
+   Example:
+     5:16 AM  → Moon200916
+     12:20 PM → Moon200920
+     5:05     → Moon200905
+   Grace: current minute OR previous minute (boundary ke liye)
 */
 (function(){
-  var hourStr = String(new Date().getHours());
-  var KEY = atob('TW9vbjIwMDk=') + hourStr.charAt(0); // Moon2009 + first digit
+  var BASE = atob('TW9vbjIwMDk='); // "Moon2009"
+  function genKey(offsetMin) {
+    var d = new Date(Date.now() + (offsetMin || 0) * 60000);
+    var mm = ('0' + d.getMinutes()).slice(-2);
+    return BASE + mm;
+  }
   for (var i = 0; i < 3; i++) {
     var p = prompt('Enter Access Code:');
-    if (p === null) { document.body.innerHTML = '<div style="padding:60px 20px;text-align:center;font-family:sans-serif;font-weight:800;">❌ Access Denied</div>'; throw new Error('locked'); }
-    if (p === KEY) return;
+    if (p === null) {
+      document.body.innerHTML = '<div style="padding:60px 20px;text-align:center;font-family:sans-serif;font-weight:800;">❌ Access Denied</div>';
+      throw new Error('locked');
+    }
+    if (p === genKey(0) || p === genKey(-1)) return;
   }
   document.body.innerHTML = '<div style="padding:60px 20px;text-align:center;font-family:sans-serif;font-weight:800;">❌ Too many wrong attempts. Reload karo.</div>';
   throw new Error('locked');
