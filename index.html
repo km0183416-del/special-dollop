@@ -471,28 +471,26 @@ body { background: var(--bg); color: var(--text); overflow-x: hidden; font-weigh
 </div>
 
 <script>
-/* ===== ACCESS LOCK (minute-based, har bar prompt) =====
-   Password = "Moon2009" + current MINUTE (2-digit, zero-padded)
-   Example:
-     5:16 AM  → Moon200916
-     12:20 PM → Moon200920
-     5:05     → Moon200905
-   Grace: current minute OR previous minute (boundary ke liye)
+/* ===== ACCESS LOCK (ek hi baar — localStorage me save) =====
+   Password: Moon2009
+   Pehli baar prompt aayega, sahi daalne pe localStorage me flag save,
+   fir kabhi nahi poochega (jab tak localStorage clear na ho).
 */
 (function(){
-  var BASE = atob('TW9vbjIwMDk='); // "Moon2009"
-  function genKey(offsetMin) {
-    var d = new Date(Date.now() + (offsetMin || 0) * 60000);
-    var mm = ('0' + d.getMinutes()).slice(-2);
-    return BASE + mm;
-  }
+  try {
+    if (localStorage.getItem('cd_lock_v1') === '1') return;
+  } catch(e) { /* localStorage blocked → prompt still shows every load */ }
+  var KEY = atob('TW9vbjIwMDk='); // "Moon2009"
   for (var i = 0; i < 3; i++) {
     var p = prompt('Enter Access Code:');
     if (p === null) {
       document.body.innerHTML = '<div style="padding:60px 20px;text-align:center;font-family:sans-serif;font-weight:800;">❌ Access Denied</div>';
       throw new Error('locked');
     }
-    if (p === genKey(0) || p === genKey(-1)) return;
+    if (p === KEY) {
+      try { localStorage.setItem('cd_lock_v1', '1'); } catch(e) {}
+      return;
+    }
   }
   document.body.innerHTML = '<div style="padding:60px 20px;text-align:center;font-family:sans-serif;font-weight:800;">❌ Too many wrong attempts. Reload karo.</div>';
   throw new Error('locked');
