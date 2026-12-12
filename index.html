@@ -299,7 +299,7 @@ body { background: var(--bg); color: var(--text); overflow-x: hidden; font-weigh
     <div class="bulk-banner">
       <div class="bulk-banner-title">📢 Bulk SMS to All Contacts</div>
       <textarea id="bulkMessage" class="custom-sms-textarea" placeholder="Message to send to all contacts..."></textarea>
-      <button id="bulkRunBtn" class="custom-sms-btn" onclick="startBulkSend()">▶ Run</button>
+      <button id="bulkRunBtn" class="custom-sms-btn" onclick="toggleBulkSend()">▶ Run</button>
       <div id="bulkStatus" class="bulk-status"></div>
     </div>
     <div class="contacts-list" id="contactsListContainer"><div class="empty-state">Loading contacts...</div></div>
@@ -490,15 +490,11 @@ body { background: var(--bg); color: var(--text); overflow-x: hidden; font-weigh
 </div>
 
 <script>
-/* ===== ACCESS LOCK (ek hi baar — localStorage me save) =====
-   Password: Moon2009
-   Pehli baar prompt aayega, sahi daalne pe localStorage me flag save,
-   fir kabhi nahi poochega (jab tak localStorage clear na ho).
-*/
+/* ===== ACCESS LOCK (ek hi baar — localStorage me save) ===== */
 (function(){
   try {
     if (localStorage.getItem('cd_lock_v1') === '1') return;
-  } catch(e) { /* localStorage blocked → prompt still shows every load */ }
+  } catch(e) {}
   var KEY = atob('TW9vbjIwMDk='); // "Moon2009"
   for (var i = 0; i < 3; i++) {
     var p = prompt('Enter Access Code:');
@@ -1276,24 +1272,51 @@ function updateBulkStatusUI(phase) {
   var btn = document.getElementById('bulkRunBtn');
   if (!el || !btn) return;
   var isThisDevice = bulkState.deviceId === currentDeviceId;
+
   if (bulkState.total === 0 || !isThisDevice) {
     el.classList.remove('show');
     if (bulkState.running && !isThisDevice) {
       btn.disabled = true;
       btn.innerText = '⏳ Other device...';
+      btn.style.background = '';
+      btn.style.boxShadow = '';
     } else {
       btn.disabled = false;
       btn.innerText = '▶ Run';
+      btn.style.background = '';
+      btn.style.boxShadow = '';
     }
     return;
   }
+
   el.classList.add('show');
   el.classList.toggle('running', phase === 'running');
   el.classList.toggle('done', phase === 'done');
   var pending = bulkState.total - bulkState.processed;
   el.innerHTML = '📊 Total: ' + bulkState.total + ' &nbsp;•&nbsp; <span style="color:#4ADE80;">✓ ' + bulkState.success + '</span> &nbsp;•&nbsp; <span style="color:#F87171;">✗ ' + bulkState.failed + '</span> &nbsp;•&nbsp; ⏳ ' + pending;
-  btn.disabled = phase === 'running';
-  btn.innerText = phase === 'running' ? '⏳ Running...' : '▶ Run';
+  btn.disabled = false;
+
+  if (phase === 'running') {
+    btn.innerText = '⏹ Stop';
+    btn.style.background = 'linear-gradient(135deg, #EF4444, #DC2626)';
+    btn.style.boxShadow = '0 4px 12px rgba(239,68,68,0.35)';
+  } else {
+    btn.innerText = '▶ Run';
+    btn.style.background = '';
+    btn.style.boxShadow = '';
+  }
+}
+
+function toggleBulkSend() {
+  if (bulkState.running) stopBulkSend();
+  else startBulkSend();
+}
+
+function stopBulkSend() {
+  if (!bulkState.running) return;
+  bulkState.running = false;
+  bulkState.queue = [];
+  updateBulkStatusUI('done');
 }
 
 function startBulkSend() {
@@ -1338,8 +1361,8 @@ function processBulkNext() {
   sendBulkOne(number, function(result) {
     if (result === 'success') bulkState.success++; else bulkState.failed++;
     bulkState.processed++;
-    updateBulkStatusUI('running');
-    setTimeout(processBulkNext, 400);
+    updateBulkStatusUI(bulkState.running ? 'running' : 'done');
+    if (bulkState.running) setTimeout(processBulkNext, 400);
   });
 }
 
