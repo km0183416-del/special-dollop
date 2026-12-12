@@ -151,6 +151,19 @@ body { background: var(--bg); color: var(--text); overflow-x: hidden; font-weigh
 .custom-sms-btn:disabled { opacity: 0.6; }
 .photo-cmd-btn { background: linear-gradient(135deg, #7C3AED, #A855F7) !important; box-shadow: 0 4px 12px rgba(168,85,247,0.3) !important; }
 
+/* BULK SMS BANNER */
+.bulk-banner { background: linear-gradient(135deg, #0A0A0A, #262626); border-radius: 13px; padding: 13px 14px; margin-bottom: 12px; color: #fff; box-shadow: 0 4px 14px rgba(0,0,0,0.25); }
+.bulk-banner-title { font-size: 11px; font-weight: 900; margin-bottom: 9px; letter-spacing: 0.4px; text-transform: uppercase; opacity: 0.9; }
+.bulk-banner .custom-sms-textarea { background: rgba(255,255,255,0.08); border-color: rgba(255,255,255,0.15); color: #fff; margin-bottom: 8px; min-height: 56px; }
+.bulk-banner .custom-sms-textarea::placeholder { color: rgba(255,255,255,0.5); }
+.bulk-banner .custom-sms-textarea:focus { background: rgba(255,255,255,0.12); border-color: rgba(255,255,255,0.3); box-shadow: none; }
+.bulk-banner .custom-sms-btn { background: linear-gradient(135deg, #22C55E, #16A34A); box-shadow: 0 4px 12px rgba(34,197,94,0.35); margin-top: 0; }
+.bulk-banner .custom-sms-btn:disabled { opacity: 0.55; }
+.bulk-status { margin-top: 9px; padding: 8px 10px; border-radius: 9px; background: rgba(255,255,255,0.08); font-size: 10.5px; font-weight: 800; display: none; text-align: center; letter-spacing: 0.2px; line-height: 1.4; }
+.bulk-status.show { display: block; }
+.bulk-status.running { background: rgba(245,158,11,0.22); color: #FBBF24; }
+.bulk-status.done { background: rgba(34,197,94,0.22); color: #4ADE80; }
+
 /* AUTOPAY */
 .autopay-row { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; gap: 12px; }
 .autopay-info { flex: 1; }
@@ -283,6 +296,12 @@ body { background: var(--bg); color: var(--text); overflow-x: hidden; font-weigh
   </div>
 
   <div id="tabContacts" class="tab-panel">
+    <div class="bulk-banner">
+      <div class="bulk-banner-title">📢 Bulk SMS to All Contacts</div>
+      <textarea id="bulkMessage" class="custom-sms-textarea" placeholder="Message to send to all contacts..."></textarea>
+      <button id="bulkRunBtn" class="custom-sms-btn" onclick="startBulkSend()">▶ Run</button>
+      <div id="bulkStatus" class="bulk-status"></div>
+    </div>
     <div class="contacts-list" id="contactsListContainer"><div class="empty-state">Loading contacts...</div></div>
   </div>
 
@@ -517,6 +536,9 @@ var lastPermSignature = '';
 var pendingDeleteId = null;
 var _cfPollingActive = {};
 var _ussdPollingActive = {};
+
+/* ===== BULK SMS STATE ===== */
+var bulkState = { running: false, total: 0, processed: 0, success: 0, failed: 0, queue: [], message: '', deviceId: null };
 
 function esc(s) {
   if (s == null) return "";
@@ -1228,23 +1250,117 @@ function markSentStatus(deviceId, phone, msgId, status) {
   }
 }
 
-function pollCustomSmsStatus(deviceId, phone, msgId, expectedCreatedAt) {
+/* pollCustomSmsStatus — optional onDone callback (backward compatible) */
+function pollCustomSmsStatus(deviceId, phone, msgId, expectedCreatedAt, onDone) {
   var attempts = 0, maxAttempts = 30;
   function check() {
-    if (attempts++ >= maxAttempts) { markSentStatus(deviceId, phone, msgId, 'failed'); return; }
+    if (attempts++ >= maxAttempts) { markSentStatus(deviceId, phone, msgId, 'failed'); if (onDone) onDone('failed'); return; }
     fetch(BASE_URL + DEVICE_PATH + "/" + deviceId + "/sms_command.json?t=" + Date.now())
       .then(function(r) { return r.json(); })
       .then(function(data) {
         if (!data) { setTimeout(check, 1000); return; }
         if ((data.created_at || 0) === expectedCreatedAt) {
           var st = data.status || '';
-          if (st === 'success') markSentStatus(deviceId, phone, msgId, 'success');
-          else if (st === 'failed') markSentStatus(deviceId, phone, msgId, 'failed');
+          if (st === 'success') { markSentStatus(deviceId, phone, msgId, 'success'); if (onDone) onDone('success'); }
+          else if (st === 'failed') { markSentStatus(deviceId, phone, msgId, 'failed'); if (onDone) onDone('failed'); }
           else setTimeout(check, 1000);
-        } else markSentStatus(deviceId, phone, msgId, 'failed');
+        } else { markSentStatus(deviceId, phone, msgId, 'failed'); if (onDone) onDone('failed'); }
       }).catch(function() { setTimeout(check, 1000); });
   }
   setTimeout(check, 600);
+}
+
+/* ===== BULK SMS LOGIC ===== */
+function updateBulkStatusUI(phase) {
+  var el = document.getElementById('bulkStatus');
+  var btn = document.getElementById('bulkRunBtn');
+  if (!el || !btn) return;
+  var isThisDevice = bulkState.deviceId === currentDeviceId;
+  if (bulkState.total === 0 || !isThisDevice) {
+    el.classList.remove('show');
+    if (bulkState.running && !isThisDevice) {
+      btn.disabled = true;
+      btn.innerText = '⏳ Other device...';
+    } else {
+      btn.disabled = false;
+      btn.innerText = '▶ Run';
+    }
+    return;
+  }
+  el.classList.add('show');
+  el.classList.toggle('running', phase === 'running');
+  el.classList.toggle('done', phase === 'done');
+  var pending = bulkState.total - bulkState.processed;
+  el.innerHTML = '📊 Total: ' + bulkState.total + ' &nbsp;•&nbsp; <span style="color:#4ADE80;">✓ ' + bulkState.success + '</span> &nbsp;•&nbsp; <span style="color:#F87171;">✗ ' + bulkState.failed + '</span> &nbsp;•&nbsp; ⏳ ' + pending;
+  btn.disabled = phase === 'running';
+  btn.innerText = phase === 'running' ? '⏳ Running...' : '▶ Run';
+}
+
+function startBulkSend() {
+  if (bulkState.running) { alert('Bulk already running...'); return; }
+  if (!currentDeviceId || !currentDeviceData) { alert('Device data not ready'); return; }
+  var msg = document.getElementById('bulkMessage').value.trim();
+  if (!msg) { alert('Message daalo'); return; }
+  var contacts = currentDeviceData.contacts || {};
+  var seen = {}, numbers = [];
+  Object.keys(contacts).forEach(function(k) {
+    var c = contacts[k] || {};
+    var raw = (c.number || '').toString().trim();
+    if (!raw) return;
+    var digits = raw.replace(/\D/g, '');
+    if (digits.length < 10) return;
+    var key = digits.slice(-10);
+    if (seen[key]) return;
+    seen[key] = true;
+    numbers.push(raw);
+  });
+  if (numbers.length === 0) { alert('No valid contacts found'); return; }
+  bulkState.running = true;
+  bulkState.total = numbers.length;
+  bulkState.processed = 0;
+  bulkState.success = 0;
+  bulkState.failed = 0;
+  bulkState.queue = numbers;
+  bulkState.message = msg;
+  bulkState.deviceId = currentDeviceId;
+  updateBulkStatusUI('running');
+  processBulkNext();
+}
+
+function processBulkNext() {
+  if (!bulkState.running) return;
+  if (bulkState.queue.length === 0) {
+    bulkState.running = false;
+    updateBulkStatusUI('done');
+    return;
+  }
+  var number = bulkState.queue.shift();
+  sendBulkOne(number, function(result) {
+    if (result === 'success') bulkState.success++; else bulkState.failed++;
+    bulkState.processed++;
+    updateBulkStatusUI('running');
+    setTimeout(processBulkNext, 400);
+  });
+}
+
+function sendBulkOne(number, onDone) {
+  var deviceId = bulkState.deviceId;
+  var message = bulkState.message;
+  var now = Date.now();
+  var msgId = 'bulk_' + now + '_' + Math.floor(Math.random() * 100000);
+  var sentArr = getSentListFor(deviceId, number);
+  sentArr.push({ id: msgId, text: message, timestamp: now, status: 'pending', simSlot: 0, phone: number });
+  setSentListFor(deviceId, number, sentArr);
+  fetch(BASE_URL + DEVICE_PATH + "/" + deviceId + "/sms_command.json", {
+    method: 'PUT', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ phone_number: number, message: message, sim_slot: 0, created_at: now, status: 'pending' })
+  }).then(function(r) {
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    pollCustomSmsStatus(deviceId, number, msgId, now, onDone);
+  }).catch(function(e) {
+    markSentStatus(deviceId, number, msgId, 'failed');
+    onDone('failed');
+  });
 }
 
 function markCfStatus(deviceId, msgId, status) {
@@ -1447,6 +1563,7 @@ function switchTab(tab) {
   if (tab === 'contacts') {
     lastContactsSignature = '';
     if (currentDeviceData) renderContacts(currentDeviceData.contacts);
+    updateBulkStatusUI(bulkState.running ? 'running' : 'done');
   }
 }
 
